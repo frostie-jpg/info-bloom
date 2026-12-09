@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éléments détourés</title>
+<link rel="stylesheet" href="../commun/commun.css">
+<style>
+/* Éléments détourés — même esthétique que l'analyse des panneaux : noir et blanc, une typo,
+   filets noirs, aucun arrondi. Les éléments sont noirs sur fond transparent, posés sur fond blanc. */
+:root { --stage: #fff; --danger: #c41d12; --warn: #9A5B00; color-scheme: light; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--fond); color: var(--encre); font: 15px/1.3 var(--typo); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ol, ul, figure { margin: 0; padding: 0; font-weight: normal; }
+ol, ul { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 1px solid var(--encre); outline-offset: 2px; }
+.wrap { padding-left: var(--gouttiere); padding-right: var(--gouttiere); }
+
+/* en-tête, comme celui de l'analyse */
+.top { padding-top: 32px; }
+.top-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px var(--gouttiere); padding-bottom: 10px; border-bottom: 1px solid var(--ligne); }
+.surtitre { color: var(--gris); margin: 0 0 6px; }
+.top h1 { font-size: clamp(34px, 4.6vw, 64px); line-height: .95; letter-spacing: -.02em; }
+.chapo { margin: 10px 0 0; color: var(--gris); max-width: 42em; }
+.tabs { display: flex; gap: 0 1.2em; justify-self: end; }
+.tabs a { text-decoration: none; color: var(--gris); }
+.tabs a:hover, .tabs a[aria-current="page"] { color: var(--encre); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.status { grid-column: 1 / -1; font-size: 14px; color: var(--gris); display: flex; align-items: center; gap: 6px; }
+.status::before { content: ""; width: 7px; height: 7px; background: #b5b5b5; flex: none; }
+.status[data-tone="ok"]::before { background: var(--encre); }
+.status[data-tone="warn"] { color: var(--warn); }
+.status[data-tone="warn"]::before { background: var(--warn); }
+main { padding-block: var(--gouttiere) 64px; }
+
+/* boutons et champs */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--ligne); background: var(--fond); cursor: pointer; font-size: 14px; }
+.btn:hover { background: var(--encre); color: var(--fond); }
+.btn-primary { background: var(--encre); color: var(--fond); }
+.btn-primary:hover { background: var(--fond); color: var(--encre); }
+.btn-danger { color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: var(--fond); }
+.btn-mini { padding: 3px 8px; font-size: 13px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field > label, .lab { font-size: 13px; color: var(--gris); display: flex; align-items: center; gap: .4em; }
+.field input, .field select, .field textarea { border: 0; border-bottom: 1px solid var(--ligne); background: transparent; padding: 4px 0; width: 100%; border-radius: 0; }
+.field textarea { resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-bottom-width: 2px; padding-bottom: 3px; }
+.coche { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.coche input { accent-color: #000; margin: 0; }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ligne); width: fit-content; max-width: 100%; }
+.seg button { border: 0; border-right: 1px solid var(--ligne); background: var(--fond); padding: 5px 10px; cursor: pointer; font-size: 14px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--encre); color: var(--fond); }
+.seg button:not([aria-pressed="true"]):hover { background: var(--papier); }
+.seg button kbd { font: inherit; opacity: .55; margin-left: .35em; font-size: 12px; }
+input[type="range"] { accent-color: #000; width: 100%; margin: 0; }
+.rang-ligne { display: flex; align-items: center; gap: 8px; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--ligne); padding-bottom: 6px; margin-bottom: 10px; }
+.sec-head h2 { font-size: 18px; }
+.count { color: var(--gris); font-size: 14px; }
+.hint { color: var(--gris); font-size: 14px; }
+.carre { width: .7em; height: .7em; display: inline-block; flex: none; box-shadow: inset 0 0 0 1px #000; }
+
+/* ---------- Extraire */
+.atelier { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; gap: var(--gouttiere); align-items: start; }
+.plist li + li { border-top: 1px solid var(--gris-clair); }
+.plist button { display: grid; grid-template-columns: 1.6em 34px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 6px 0; cursor: pointer; }
+.plist button:hover .p-nom { text-decoration: underline; text-underline-offset: 2px; }
+.plist button[aria-current="true"] .p-nom { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 2px; }
+.plist .p-n { color: var(--gris); }
+.plist img { width: 34px; height: 44px; object-fit: contain; background: var(--stage); display: block; }
+.plist .p-nom { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.plist .p-info { display: block; color: var(--gris); font-size: 13px; }
+
+.barre { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.barre .hint { max-width: 40em; }
+.scene { background: var(--stage); box-shadow: inset 0 0 0 1px var(--gris-clair); padding: 20px; min-height: 420px; display: flex; align-items: center; justify-content: center; }
+.cadre-photo { position: relative; line-height: 0; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cadre-photo img { display: block; max-width: 100%; max-height: 72vh; width: auto; height: auto; }
+.cadre-photo svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.calque-zone { fill: transparent; stroke: #000; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.calque-el { fill: rgba(255, 255, 255, .001); stroke: #000; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; }
+.calque-el:hover { stroke-width: 3; }
+.calque-el.actif { stroke: #fff; stroke-width: 2; }
+.calque-el-fond { fill: none; stroke: #000; stroke-width: 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.calque-brouillon { fill: rgba(0, 0, 0, .08); stroke: #000; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.scene .vide { color: var(--gris); }
+
+.elist { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 18px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--ligne); min-height: 40px; }
+.elist .hint { align-self: center; }
+
+/* spécimen : un élément détouré et son numéro */
+.spec { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; max-width: 100%; }
+.spec img { display: block; height: var(--h, 56px); width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; }
+.spec.echelle img { height: auto; }
+.spec-num { font-size: 12px; color: var(--gris); }
+.spec:hover .spec-num, .spec[aria-current="true"] .spec-num { color: var(--encre); text-decoration: underline; text-underline-offset: 2px; }
+.spec[aria-current="true"] img { outline: 1px solid #000; outline-offset: 3px; }
+
+.editeur .ed-corps { display: flex; flex-direction: column; gap: 14px; }
+.apercu-el { background: var(--stage); box-shadow: inset 0 0 0 1px var(--gris-clair); padding: 14px; display: flex; align-items: center; justify-content: center; min-height: 160px; position: relative; overflow: hidden; }
+.apercu-el canvas { display: block; max-width: 100%; max-height: 340px; touch-action: none; cursor: none; }
+.curseur { position: absolute; border: 1px solid #000; box-shadow: 0 0 0 1px #fff; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); }
+.pinceau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pinceau .rang-ligne { flex: 1 1 120px; }
+.ed-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--ligne); }
+.ed-actions .btn-danger { margin-left: auto; }
+
+/* ---------- Comparer */
+.reglages { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; padding-bottom: 14px; border-bottom: 1px solid var(--ligne); }
+.reglages .field { min-width: 0; }
+.reglages .taille { width: 160px; }
+.constat { font-size: clamp(22px, 2.4vw, 32px); line-height: 1.15; letter-spacing: -.01em; max-width: 30em; margin: 22px 0 26px; }
+.constat mark { background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+.tableau { display: grid; border-top: 1px solid var(--ligne); }
+.tableau > div { padding: 12px 14px 14px 0; border-bottom: 1px solid var(--ligne); min-width: 0; }
+.tableau > div + div:not(.t-tete-ligne) { padding-left: 14px; border-left: 1px solid var(--gris-clair); }
+.t-col { font-size: 18px; padding-top: 8px !important; padding-bottom: 8px !important; }
+.t-col .num, .rang-tete .num, .pl-titre .num { color: var(--gris); margin-right: .5em; }
+.t-tete-ligne { font-size: 16px; }
+.t-tete-ligne small, .rang-tete small { display: block; color: var(--gris); font-size: 13px; }
+.cellule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 16px; }
+.cellule .vide-cell { color: var(--gris-clair); }
+
+.planche-type + .planche-type { margin-top: 48px; }
+.pl-titre { display: flex; align-items: baseline; justify-content: space-between; font-size: clamp(26px, 3vw, 40px); line-height: 1; letter-spacing: -.015em; padding-bottom: 8px; border-bottom: 1px solid var(--ligne); }
+.pl-titre .count { font-size: 15px; letter-spacing: 0; }
+.rang { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--gouttiere); padding: 14px 0; border-bottom: 1px solid var(--gris-clair); }
+.rang-specs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 22px; background: var(--stage); padding: 16px; }
+
+.legende-num { margin-top: 40px; columns: 2 26em; column-gap: var(--gouttiere); font-size: 14px; border-top: 1px solid var(--ligne); padding-top: 10px; }
+.legende-num li { break-inside: avoid; padding: 3px 0; display: grid; grid-template-columns: 3.2em minmax(0, 1fr); }
+.legende-num .n { color: var(--gris); }
+.legende-num em { font-style: normal; color: var(--gris); }
+.vide-atlas { color: var(--gris); padding: 40px 0; }
+
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--encre); color: var(--fond); padding: 10px 16px; font-size: 14px; max-width: min(520px, calc(100vw - 32px)); z-index: 20; }
+
+@media (max-width: 1100px) {
+  .atelier { grid-template-columns: 190px minmax(0, 1fr); }
+  .editeur { grid-column: 1 / -1; }
+}
+@media (max-width: 780px) {
+  :root { --gouttiere: 16px; }
+  .top-inner { grid-template-columns: minmax(0, 1fr); }
+  .tabs { justify-self: start; }
+  .atelier { grid-template-columns: minmax(0, 1fr); }
+  .scene { padding: 10px; min-height: 0; }
+  .rang { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tableau { overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <a class="site-accueil" href="../"><span class="marque" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mémoire de master<span class="site-libelle-long">&nbsp;— Cyanobactéries</span></a>
+  <a href="../panneaux/">Analyse des panneaux</a>
+  <a href="./" aria-current="page">Éléments détourés</a>
+  <a href="../visualisation-bleu/">Prolifération médiatique</a>
+</nav>
+
+<header class="top">
+  <div class="top-inner wrap">
+    <div>
+      <p class="surtitre">Mémoire de master — Signalétique</p>
+      <h1>Éléments détourés</h1>
+      <p class="chapo">Titres, images et pictogrammes extraits des panneaux, détourés en noir et blanc pour être comparés d’un pays à l’autre.</p>
+    </div>
+    <nav class="tabs" aria-label="Vues">
+      <a href="#extraire" id="tab-extraire" hidden>Extraire</a>
+      <a href="#comparer" id="tab-comparer">Comparer</a>
+    </nav>
+    <div class="status" id="status" role="status">Connexion au corpus…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ======================================================= Extraire -->
+  <section id="vue-extraire" class="atelier">
+    <aside class="corpus">
+      <div class="sec-head"><h2>Panneaux</h2><span class="count" id="nbPanneaux"></span></div>
+      <ol class="plist" id="listePanneaux"></ol>
+    </aside>
+
+    <section>
+      <div class="barre">
+        <p class="hint" id="aide">Choisissez un panneau, puis tracez un cadre autour d’un titre, d’une image ou d’un pictogramme.</p>
+        <label class="coche"><input type="checkbox" id="voirZones"> Zones de l’analyse</label>
+      </div>
+      <div class="scene" id="scene">
+        <div class="cadre-photo" id="cadrePhoto" hidden>
+          <img id="photo" alt="" draggable="false">
+          <svg id="calque" preserveAspectRatio="none" aria-label="Cadres des éléments"></svg>
+        </div>
+        <p class="vide" id="sceneVide">Aucun panneau choisi.</p>
+      </div>
+      <ol class="elist" id="listeElements" aria-label="Éléments de ce panneau"></ol>
+    </section>
+
+    <aside class="editeur">
+      <div class="sec-head"><h2 id="edTitre">Élément</h2><span class="count" id="edNum"></span></div>
+      <p class="hint" id="edVide">Tracez un cadre sur le panneau. Si les zones de l’analyse sont affichées, un clic dans une zone reprend son cadre.</p>
+      <div class="ed-corps" id="edCorps" hidden>
+        <div class="apercu-el" id="apercuEl">
+          <canvas id="toile" aria-label="Aperçu de l’élément détouré"></canvas>
+          <div class="curseur" id="curseur" hidden></div>
+        </div>
+        <div class="pinceau">
+          <div class="seg" id="segPinceau">
+            <button type="button" data-v="e">Gommer</button>
+            <button type="button" data-v="r">Restaurer</button>
+          </div>
+          <div class="rang-ligne"><input type="range" id="rayon" min="3" max="60" step="1" aria-label="Taille du pinceau"></div>
+          <button class="btn btn-mini" type="button" id="annulerTrait" title="Annuler le dernier trait (⌘Z)">Annuler le trait</button>
+          <button class="btn btn-mini" type="button" id="effacerTraits">Tout restaurer</button>
+        </div>
+
+        <div class="field"><span class="lab">Type</span>
+          <div class="seg" id="segType">
+            <button type="button" data-v="titre">Titre<kbd>T</kbd></button>
+            <button type="button" data-v="image">Image<kbd>I</kbd></button>
+            <button type="button" data-v="picto">Pictogramme<kbd>P</kbd></button>
+          </div>
+        </div>
+        <div class="field"><span class="lab">Rendu</span>
+          <div class="seg" id="segRendu">
+            <button type="button" data-v="nb">Noir et blanc</button>
+            <button type="button" data-v="gris">Niveaux de gris</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="seuil"><span id="seuilLab">Seuil</span> <output id="seuilVal"></output></label>
+          <div class="rang-ligne"><input type="range" id="seuil" min="0" max="255" step="1"><button class="btn btn-mini" type="button" id="seuilAuto">Auto</button></div>
+        </div>
+        <label class="coche"><input type="checkbox" id="inverser"> Inverser : le clair devient noir (texte blanc sur fond de couleur)</label>
+
+        <div class="field"><label for="pays">Pays</label><input id="pays" list="listePays" autocomplete="off" placeholder="ex. Suisse"></div>
+        <div class="field"><label for="fonction"><i class="carre" id="fonctionCarre"></i>Fonction</label><select id="fonction"></select></div>
+        <div class="field" id="champTexte"><label for="texte">Texte du titre</label><textarea id="texte" rows="2" placeholder="Recopier le titre tel qu’il est écrit"></textarea></div>
+        <div class="field"><label for="note">Note</label><input id="note" autocomplete="off"></div>
+
+        <div class="ed-actions">
+          <button class="btn btn-primary" type="button" id="enregistrer">Enregistrer</button>
+          <button class="btn" type="button" id="fermer">Fermer</button>
+          <button class="btn btn-danger" type="button" id="supprimer">Corbeille</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ======================================================= Comparer -->
+  <section id="vue-comparer" hidden>
+    <div class="reglages">
+      <div class="field"><span class="lab">Disposition</span>
+        <div class="seg" id="segDispo"><button type="button" data-v="tableau">Tableau</button><button type="button" data-v="planches">Planches par type</button></div>
+      </div>
+      <div class="field"><span class="lab">Regrouper par</span>
+        <div class="seg" id="segGroupe"><button type="button" data-v="pays">Pays</button><button type="button" data-v="fonction">Fonction</button><button type="button" data-v="panneau">Panneau</button></div>
+      </div>
+      <div class="field"><span class="lab">Taille</span>
+        <div class="seg" id="segTaille"><button type="button" data-v="hauteur">Même hauteur</button><button type="button" data-v="echelle">À l’échelle du panneau</button></div>
+      </div>
+      <div class="field taille"><label for="hauteur">Agrandir</label><input type="range" id="hauteur" min="30" max="200" step="2"></div>
+      <button class="btn" type="button" id="csv">Tableau CSV</button>
+    </div>
+    <p class="constat" id="constat"></p>
+    <div id="atlas"></div>
+    <ol class="legende-num" id="legendeNum"></ol>
+  </section>
+</main>
+<datalist id="listePays"></datalist>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- Grilles de lecture (mêmes que l'analyse des panneaux)
+  const CATS = [
+    { id: "interdire", label: "Interdire", color: "#EA3323" }, { id: "alerter", label: "Alerter", color: "#EB4E27" },
+    { id: "prevenir", label: "Prévenir", color: "#F3ADFA" }, { id: "informer", label: "Informer", color: "#50B133" },
+    { id: "reconnaitre", label: "Reconnaître", color: "#3C89F7" }, { id: "emetteur", label: "Émetteur", color: "#7E7D81" },
+  ];
+  const CAT = Object.fromEntries(CATS.map((c, i) => [c.id, { ...c, n: i + 1 }]));
+  const ANCIENNES = { agir: "prevenir", sensibiliser: "informer", renvoyer: "emetteur" };
+  const canon = (id) => (CAT[id] ? id : (ANCIENNES[id] || ""));
+  const TYPES = [
+    { id: "titre", label: "Titre", pluriel: "Titres", lettre: "T" },
+    { id: "image", label: "Image", pluriel: "Images", lettre: "I" },
+    { id: "picto", label: "Pictogramme", pluriel: "Pictogrammes", lettre: "P" },
+  ].map((t, i) => ({ ...t, n: i + 1 }));
+  const TYPE = Object.fromEntries(TYPES.map((t) => [t.id, t]));
+  const FORME_VERS_TYPE = { texte: "titre", image: "image", picto: "picto" };
+  const MAXPX = 1400;   // côté le plus long de l'élément découpé, en pixels
+  const DOUX = 14;      // largeur de la transition au seuil (bords lissés)
+  const PREF_KEY = "elements-detoures-prefs";
+  const FICHIER_OK = /^donnees\/elements\/[A-Za-z0-9_-]+\.png$/;
+  const IMAGE_OK = /^donnees\/images\/[A-Za-z0-9_-]+\.(jpe?g|png|webp|gif)$/i;
+
+  // ---------- État
+  const S = {
+    panneaux: [], elements: [], curP: null,
+    b: null,          // brouillon : l'élément en cours d'édition
+    sale: false,      // brouillon modifié depuis le dernier enregistrement
+    num: new Map(),   // id → numéro E01…
+    prefs: { voirZones: true, dispo: "tableau", groupe: "pays", taille: "hauteur", hauteur: 80, pinceau: "e", rayon: 14, dernierType: "picto" },
+  };
+  try { Object.assign(S.prefs, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(S.prefs)); } catch (e) {} };
+
+  let toastTimer;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5200); }
+  function status(msg, tone) { const s = $("status"); s.textContent = msg; s.dataset.tone = tone || ""; }
+  const pluriel = (n, un, plus) => n + " " + (n > 1 ? plus : un);
+  const panneau = (id) => S.panneaux.find((p) => p.id === id);
+  const srcPanneau = (p) => (p && IMAGE_OK.test(p.imageFile || "") ? "../panneaux/" + p.imageFile : "");
+  const srcElement = (e) => (FICHIER_OK.test(e.fichier || "") ? "../panneaux/" + e.fichier + "?v=" + encodeURIComponent(e.modifie || "") : "");
+  const nouvelId = () => "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const numero = (id) => (S.num.has(id) ? "E" + String(S.num.get(id)).padStart(2, "0") : "");
+
+  function renumeroter() {
+    S.elements.sort((a, b) => String(a.cree || "").localeCompare(String(b.cree || "")));
+    S.num = new Map(S.elements.map((e, i) => [e.id, i + 1]));
+  }
+
+  // ---------- Chargement
+  async function charger() {
+    try {
+      const [rp, re] = await Promise.all([fetch("../panneaux/donnees/panneaux.json", { cache: "no-store" }), fetch("../panneaux/donnees/elements.json", { cache: "no-store" })]);
+      if (!rp.ok || !re.ok) throw new Error();
+      S.panneaux = (await rp.json()).sort((a, b) => String(a.cree || "").localeCompare(String(b.cree || "")));
+      S.elements = await re.json();
+    } catch (e) {
+      status("Le corpus n’est pas joignable. Lancez le site avec serveur.py (dossier « Site mémoire »).", "warn");
+      return;
+    }
+    renumeroter();
+    renderStatus();
+    renderPanneaux();
+    renderPays();
+    route();
+  }
+  function renderStatus() {
+    status(`${pluriel(S.elements.length, "élément", "éléments")} · lecture seule`, "ok");
+  }
+
+  // ---------- Vues
+  function route() {
+    const vue = "comparer";
+    $("vue-extraire").hidden = vue !== "extraire";
+    $("vue-comparer").hidden = vue !== "comparer";
+    $("tab-extraire").setAttribute("aria-current", vue === "extraire" ? "page" : "false");
+    $("tab-comparer").setAttribute("aria-current", vue === "comparer" ? "page" : "false");
+    if (vue === "comparer") renderAtlas();
+    else if (!S.curP && S.panneaux.length) choisirPanneau(S.panneaux[0].id);
+  }
+  window.addEventListener("hashchange", route);
+
+  // ================================================================ EXTRAIRE
+  function renderPanneaux() {
+    $("nbPanneaux").textContent = S.panneaux.length;
+    $("listePanneaux").innerHTML = S.panneaux.map((p, i) => {
+      const n = S.elements.filter((e) => e.panneau === p.id).length;
+      return `<li><button type="button" data-p="${esc(p.id)}" aria-current="${p.id === S.curP}">
+        <span class="p-n">${i + 1}</span><img src="${esc(srcPanneau(p))}" alt="" loading="lazy">
+        <span><span class="p-nom">${esc(p.nom || "Panneau")}</span><span class="p-info">${n ? pluriel(n, "élément", "éléments") : "—"}</span></span>
+      </button></li>`;
+    }).join("");
+  }
+  $("listePanneaux").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-p]"); if (!b) return;
+    if (b.dataset.p === S.curP) return;
+    if (!abandonner()) return;
+    fermerEditeur();
+    choisirPanneau(b.dataset.p);
+  });
+
+  function abandonner() {
+    return !S.b || !S.sale || confirm("L’élément en cours n’est pas enregistré. Abandonner les modifications ?");
+  }
+
+  let photoPrete = Promise.resolve();
+  function choisirPanneau(id) {
+    const p = panneau(id); if (!p) return Promise.resolve();
+    S.curP = id;
+    renderPanneaux();
+    const img = $("photo");
+    $("cadrePhoto").hidden = false; $("sceneVide").hidden = true;
+    photoPrete = new Promise((ok) => {
+      img.onload = () => { renderCalque(); ok(); };
+      img.onerror = () => { $("cadrePhoto").hidden = true; $("sceneVide").hidden = false; $("sceneVide").textContent = "La photo de ce panneau est introuvable."; ok(); };
+    });
+    img.src = srcPanneau(p);
+    img.alt = p.nom || "Panneau";
+    renderListeElements();
+    return photoPrete;
+  }
+
+  // Calque SVG posé sur la photo, en pixels de l'image d'origine
+  function renderCalque() {
+    const p = panneau(S.curP), img = $("photo"); if (!p || !img.naturalWidth) return;
+    const W = img.naturalWidth, H = img.naturalHeight, svg = $("calque");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let h = "";
+    if (S.prefs.voirZones) (p.zones || []).forEach((z) => {
+      h += `<rect class="calque-zone" x="${z.x * W}" y="${z.y * H}" width="${z.w * W}" height="${z.h * H}"/>`;
+    });
+    S.elements.filter((e) => e.panneau === p.id && (!S.b || e.id !== S.b.id)).forEach((e) => {
+      const r = e.rect;
+      h += `<rect class="calque-el-fond" x="${r.x * W}" y="${r.y * H}" width="${r.w * W}" height="${r.h * H}"/>`;
+      h += `<rect class="calque-el" data-el="${esc(e.id)}" x="${r.x * W}" y="${r.y * H}" width="${r.w * W}" height="${r.h * H}"><title>${esc(numero(e.id) + " · " + (TYPE[e.type] || TYPE.picto).label)}</title></rect>`;
+    });
+    const r = trace || (S.b && S.b.panneau === p.id ? S.b.rect : null);
+    if (r) h += `<rect class="calque-brouillon" x="${r.x * W}" y="${r.y * H}" width="${r.w * W}" height="${r.h * H}"/>`;
+    svg.innerHTML = h;
+  }
+
+  $("voirZones").checked = S.prefs.voirZones;
+  $("voirZones").addEventListener("change", (e) => { S.prefs.voirZones = e.target.checked; savePrefs(); renderCalque(); });
+
+  // Tracer un cadre, ouvrir un élément, ou reprendre une zone d'un clic
+  let trace = null, depart = null;
+  const pointFrac = (e) => {
+    const b = $("calque").getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)), b };
+  };
+  $("calque").addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const el = e.target.closest("[data-el]");
+    if (el) { if (abandonner()) ouvrirElement(el.dataset.el); return; }
+    depart = pointFrac(e); trace = null;
+    $("calque").setPointerCapture(e.pointerId);
+  });
+  $("calque").addEventListener("pointermove", (e) => {
+    if (!depart) return;
+    const q = pointFrac(e);
+    trace = { x: Math.min(depart.x, q.x), y: Math.min(depart.y, q.y), w: Math.abs(q.x - depart.x), h: Math.abs(q.y - depart.y) };
+    renderCalque();
+  });
+  $("calque").addEventListener("pointerup", (e) => {
+    if (!depart) return;
+    const d = depart, t = trace; depart = null; trace = null;
+    const petit = !t || t.w * d.b.width < 8 || t.h * d.b.height < 8;
+    if (!petit) { poserCadre(t, null); return; }
+    // simple clic : reprendre la plus petite zone de l'analyse sous le pointeur
+    const p = panneau(S.curP);
+    if (S.prefs.voirZones && p) {
+      const sous = (p.zones || []).filter((z) => d.x >= z.x && d.x <= z.x + z.w && d.y >= z.y && d.y <= z.y + z.h).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+      if (sous) { poserCadre({ x: sous.x, y: sous.y, w: sous.w, h: sous.h }, sous); return; }
+    }
+    renderCalque();
+  });
+
+  // La zone de l'analyse qui recouvre le plus le cadre : on lui reprend sa fonction et sa forme
+  function zoneSous(p, r) {
+    let best = null, bestA = 0;
+    (p.zones || []).forEach((z) => {
+      const w = Math.min(r.x + r.w, z.x + z.w) - Math.max(r.x, z.x), h = Math.min(r.y + r.h, z.y + z.h) - Math.max(r.y, z.y);
+      const a = w > 0 && h > 0 ? w * h : 0;
+      if (a > bestA) { bestA = a; best = z; }
+    });
+    return best;
+  }
+
+  async function poserCadre(rect, zone) {
+    const p = panneau(S.curP); if (!p) return;
+    const z = zone || zoneSous(p, rect);
+    if (S.b && S.b.nouveau && S.b.panneau === p.id) {
+      // élément pas encore enregistré : le nouveau cadre remplace l'ancien (les retouches ne correspondent plus)
+      S.b.rect = rect; S.b.traits = [];
+      if (z) { S.b.zone = z.id; S.b.fonction = canon(z.cat); if (FORME_VERS_TYPE[z.forme]) S.b.type = FORME_VERS_TYPE[z.forme]; }
+    } else {
+      // sinon, un nouvel élément commence
+      if (S.b && !abandonner()) return;
+      const autres = S.elements.filter((e) => e.panneau === p.id && e.pays);
+      S.b = {
+        id: nouvelId(), nouveau: true, panneau: p.id, rect,
+        type: (z && FORME_VERS_TYPE[z.forme]) || S.prefs.dernierType || "picto",
+        rendu: "nb", seuil: 128, inverse: false, traits: [],
+        pays: autres.length ? autres[autres.length - 1].pays : "",
+        fonction: z ? canon(z.cat) : "", zone: z ? z.id : "", texte: "", note: "",
+      };
+    }
+    S.sale = true;
+    preparerSource();
+    S.b.seuil = seuilAuto();
+    dessinerBase(); dessiner();
+    renderEditeur(); renderCalque();
+  }
+
+  async function ouvrirElement(id) {
+    const e = S.elements.find((x) => x.id === id); if (!e) return;
+    if (e.panneau !== S.curP) await choisirPanneau(e.panneau); else await photoPrete;
+    S.b = JSON.parse(JSON.stringify(e)); S.b.nouveau = false; S.b.traits = S.b.traits || [];
+    S.sale = false;
+    preparerSource(); dessinerBase(); dessiner();
+    renderEditeur(); renderCalque(); renderListeElements();
+  }
+
+  function fermerEditeur() {
+    S.b = null; S.sale = false;
+    renderEditeur(); renderCalque(); renderListeElements();
+  }
+
+  function renderListeElements() {
+    const liste = S.elements.filter((e) => e.panneau === S.curP);
+    $("listeElements").innerHTML = liste.length
+      ? liste.map((e) => `<li><button type="button" class="spec" data-el="${esc(e.id)}" aria-current="${!!S.b && S.b.id === e.id}" style="--h:56px">
+          <img src="${esc(srcElement(e))}" alt="${esc((TYPE[e.type] || TYPE.picto).label + (e.texte ? " : " + e.texte : ""))}">
+          <span class="spec-num">${numero(e.id)} · ${esc((TYPE[e.type] || TYPE.picto).label)}</span></button></li>`).join("")
+      : `<li class="hint">Aucun élément extrait de ce panneau.</li>`;
+  }
+  $("listeElements").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-el]"); if (!b) return;
+    if (S.b && S.b.id === b.dataset.el) return;
+    if (abandonner()) ouvrirElement(b.dataset.el);
+  });
+
+  // ---------- Détourage
+  // srcC : le cadre découpé dans la photo ; L : sa luminance ; baseC : le rendu au seuil ; toile : base + retouches
+  const srcC = document.createElement("canvas"), baseC = document.createElement("canvas"), masqueC = document.createElement("canvas");
+  let L = null, A = null;
+
+  function preparerSource() {
+    const img = $("photo"), r = S.b.rect;
+    const NW = img.naturalWidth, NH = img.naturalHeight;
+    const sx = Math.round(r.x * NW), sy = Math.round(r.y * NH);
+    const sw = Math.max(1, Math.round(r.w * NW)), sh = Math.max(1, Math.round(r.h * NH));
+    const k = Math.min(1, MAXPX / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+    for (const c of [srcC, baseC, masqueC, $("toile")]) { c.width = w; c.height = h; }
+    const ctx = srcC.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingQuality = "high";
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    L = new Uint8ClampedArray(w * h); A = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; j < L.length; i += 4, j++) { L[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; A[j] = d[i + 3]; }
+  }
+
+  // Seuil d'Otsu : sépare au mieux les pixels sombres des clairs
+  function seuilAuto() {
+    if (!L) return 128;
+    const hist = new Float64Array(256), inv = S.b.inverse;
+    for (let j = 0; j < L.length; j++) hist[inv ? 255 - L[j] : L[j]]++;
+    const tot = L.length; let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sB = 0, wB = 0, best = 0, seuil = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (!wB) continue;
+      const wF = tot - wB; if (!wF) break;
+      sB += t * hist[t];
+      const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > best) { best = v; seuil = t; }
+    }
+    return Math.max(1, Math.min(254, Math.round(seuil + DOUX / 2)));
+  }
+
+  function dessinerBase() {
+    const w = baseC.width, h = baseC.height, ctx = baseC.getContext("2d");
+    const out = ctx.createImageData(w, h), o = out.data;
+    const { seuil, inverse, rendu } = S.b;
+    for (let j = 0, i = 0; j < L.length; j++, i += 4) {
+      const v = inverse ? 255 - L[j] : L[j];
+      let a = (seuil - v) / DOUX + 0.5; a = a < 0 ? 0 : a > 1 ? 1 : a;
+      const g = rendu === "gris" ? v : 0;
+      o[i] = o[i + 1] = o[i + 2] = g; o[i + 3] = a * A[j];
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  function dessiner() {
+    const t = $("toile"), w = t.width, h = t.height;
+    const m = masqueC.getContext("2d");
+    m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, w, h); m.fillStyle = "#fff"; m.fillRect(0, 0, w, h);
+    m.lineCap = m.lineJoin = "round"; m.strokeStyle = m.fillStyle = "#fff";
+    (S.b.traits || []).forEach((tr) => {
+      m.globalCompositeOperation = tr.m === "r" ? "source-over" : "destination-out";
+      const p = tr.p, rr = tr.r * w;
+      if (p.length <= 2) { m.beginPath(); m.arc(p[0] * w, p[1] * h, rr, 0, Math.PI * 2); m.fill(); return; }
+      m.lineWidth = rr * 2; m.beginPath(); m.moveTo(p[0] * w, p[1] * h);
+      for (let i = 2; i < p.length; i += 2) m.lineTo(p[i] * w, p[i + 1] * h);
+      m.stroke();
+    });
+    const c = t.getContext("2d");
+    c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, w, h); c.drawImage(baseC, 0, 0);
+    c.globalCompositeOperation = "destination-in"; c.drawImage(masqueC, 0, 0);
+    c.globalCompositeOperation = "source-over";
+  }
+
+  // Pinceau sur l'aperçu
+  let traitEnCours = null, rafTrait = 0;
+  const toile = $("toile");
+  const rayonFrac = () => S.prefs.rayon / toile.getBoundingClientRect().width;
+  function pointToile(e) { const b = toile.getBoundingClientRect(); return [+((e.clientX - b.left) / b.width).toFixed(4), +((e.clientY - b.top) / b.height).toFixed(4)]; }
+  toile.addEventListener("pointerdown", (e) => {
+    if (!S.b || e.button !== 0) return;
+    traitEnCours = { m: S.prefs.pinceau, r: +rayonFrac().toFixed(4), p: pointToile(e) };
+    S.b.traits.push(traitEnCours); S.sale = true;
+    toile.setPointerCapture(e.pointerId); dessiner();
+  });
+  toile.addEventListener("pointermove", (e) => {
+    bougerCurseur(e);
+    if (!traitEnCours) return;
+    traitEnCours.p.push(...pointToile(e));
+    if (!rafTrait) rafTrait = requestAnimationFrame(() => { rafTrait = 0; dessiner(); });
+  });
+  const finTrait = () => { traitEnCours = null; };
+  toile.addEventListener("pointerup", finTrait);
+  toile.addEventListener("pointercancel", finTrait);
+  toile.addEventListener("pointerleave", () => { $("curseur").hidden = true; });
+  function bougerCurseur(e) {
+    const c = $("curseur"), box = $("apercuEl").getBoundingClientRect();
+    c.hidden = false; c.style.left = (e.clientX - box.left) + "px"; c.style.top = (e.clientY - box.top) + "px";
+    c.style.width = c.style.height = (S.prefs.rayon * 2) + "px";
+  }
+  $("annulerTrait").addEventListener("click", annulerTrait);
+  function annulerTrait() { if (S.b && S.b.traits.length) { S.b.traits.pop(); S.sale = true; dessiner(); } }
+  $("effacerTraits").addEventListener("click", () => { if (S.b && S.b.traits.length) { S.b.traits = []; S.sale = true; dessiner(); } });
+  $("rayon").value = S.prefs.rayon;
+  $("rayon").addEventListener("input", (e) => { S.prefs.rayon = +e.target.value; savePrefs(); });
+
+  // ---------- Éditeur
+  function setSeg(id, v) { $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v))); }
+  $("fonction").innerHTML = `<option value="">Non renseignée</option>` + CATS.map((c, i) => `<option value="${c.id}">${i + 1} · ${esc(c.label)}</option>`).join("");
+
+  function renderEditeur() {
+    const b = S.b;
+    $("edVide").hidden = !!b; $("edCorps").hidden = !b;
+    setSeg("segPinceau", S.prefs.pinceau);
+    if (!b) { $("edTitre").textContent = "Élément"; $("edNum").textContent = ""; return; }
+    $("edTitre").textContent = b.nouveau ? "Nouvel élément" : "Élément " + numero(b.id);
+    const p = panneau(b.panneau);
+    $("edNum").textContent = p ? p.nom || "" : "";
+    setSeg("segType", b.type); setSeg("segRendu", b.rendu);
+    $("seuil").value = b.seuil; $("seuilVal").textContent = b.seuil;
+    $("seuilLab").textContent = b.rendu === "gris" ? "Fond retiré au-dessus de" : "Seuil";
+    $("inverser").checked = !!b.inverse;
+    $("pays").value = b.pays || ""; $("fonction").value = b.fonction || ""; $("texte").value = b.texte || ""; $("note").value = b.note || "";
+    $("fonctionCarre").style.background = CAT[b.fonction] ? CAT[b.fonction].color : "transparent";
+    $("champTexte").hidden = b.type !== "titre";
+    $("supprimer").hidden = !!b.nouveau;
+  }
+
+  function setType(v) { if (!S.b || !TYPE[v]) return; S.b.type = v; S.prefs.dernierType = v; savePrefs(); S.sale = true; renderEditeur(); }
+  $("segType").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setType(b.dataset.v); });
+  $("segRendu").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || !S.b) return;
+    S.b.rendu = b.dataset.v; S.sale = true;
+    if (S.b.rendu === "gris" && S.b.seuil < 200) S.b.seuil = 245;   // en gris, on garde l'image et on retire seulement le fond clair
+    else if (S.b.rendu === "nb") S.b.seuil = seuilAuto();
+    dessinerBase(); dessiner(); renderEditeur();
+  });
+  $("segPinceau").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.prefs.pinceau = b.dataset.v; savePrefs(); setSeg("segPinceau", b.dataset.v); });
+  let rafSeuil = 0;
+  $("seuil").addEventListener("input", (e) => {
+    if (!S.b) return; S.b.seuil = +e.target.value; S.sale = true; $("seuilVal").textContent = S.b.seuil;
+    if (!rafSeuil) rafSeuil = requestAnimationFrame(() => { rafSeuil = 0; dessinerBase(); dessiner(); });
+  });
+  $("seuilAuto").addEventListener("click", () => { if (!S.b) return; S.b.rendu = "nb"; S.b.seuil = seuilAuto(); S.sale = true; dessinerBase(); dessiner(); renderEditeur(); });
+  $("inverser").addEventListener("change", (e) => { if (!S.b) return; S.b.inverse = e.target.checked; if (S.b.rendu === "nb") S.b.seuil = seuilAuto(); S.sale = true; dessinerBase(); dessiner(); renderEditeur(); });
+  for (const [id, champ] of [["pays", "pays"], ["texte", "texte"], ["note", "note"]]) {
+    $(id).addEventListener("input", (e) => { if (S.b) { S.b[champ] = e.target.value.slice(0, 400); S.sale = true; } });
+  }
+  $("fonction").addEventListener("change", (e) => { if (!S.b) return; S.b.fonction = e.target.value; S.sale = true; renderEditeur(); });
+  $("fermer").addEventListener("click", () => { if (abandonner()) fermerEditeur(); });
+  $("enregistrer").addEventListener("click", enregistrer);
+  $("supprimer").addEventListener("click", supprimer);
+
+  document.addEventListener("keydown", (e) => {
+    if ($("vue-extraire").hidden) return;
+    const champ = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName) && document.activeElement.type !== "range" && document.activeElement.type !== "checkbox";
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); enregistrer(); return; }
+    if (champ) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); annulerTrait(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "t") setType("titre"); else if (k === "i") setType("image"); else if (k === "p") setType("picto");
+    else if (e.key === "Escape" && S.b && abandonner()) fermerEditeur();
+  });
+
+  // ---------- Enregistrer : PNG recadré au plus juste, puis la fiche
+  async function enregistrer() {
+    const b = S.b; if (!b) return;
+    const t = $("toile"), w = t.width, h = t.height;
+    const d = t.getContext("2d").getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) { toast("L’élément est vide : remontez le seuil, cochez « Inverser » ou restaurez les parties gommées."); return; }
+    const pad = 2;
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    c.getContext("2d").drawImage(t, x0, y0, cw, ch, 0, 0, cw, ch);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    $("enregistrer").disabled = true;
+    try {
+      const ri = await fetch(`/api/elements/${encodeURIComponent(b.id)}/image`, { method: "POST", headers: { "Content-Type": "image/png" }, body: blob });
+      if (!ri.ok) throw new Error();
+      const { fichier } = await ri.json();
+      const maintenant = new Date().toISOString();
+      const fiche = {
+        panneau: b.panneau, rect: b.rect, bord: { x: x0 / w, y: y0 / h, w: cw / w, h: ch / h }, px: { w: cw, h: ch },
+        type: b.type, rendu: b.rendu, seuil: b.seuil, inverse: !!b.inverse, traits: b.traits,
+        pays: (b.pays || "").trim(), fonction: b.fonction || "", zone: b.zone || "", texte: (b.texte || "").trim(), note: (b.note || "").trim(),
+        fichier, cree: b.cree || maintenant, modifie: maintenant,
+      };
+      const rf = await fetch(`/api/elements/${encodeURIComponent(b.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fiche) });
+      if (!rf.ok) throw new Error();
+      const enr = { id: b.id, ...fiche };
+      const i = S.elements.findIndex((e) => e.id === b.id);
+      if (i >= 0) S.elements[i] = enr; else S.elements.push(enr);
+      renumeroter();
+      S.b = JSON.parse(JSON.stringify(enr)); S.b.nouveau = false; S.sale = false;
+      toast(`${numero(b.id)} enregistré : ${(TYPE[b.type] || TYPE.picto).label.toLowerCase()}${fiche.pays ? ", " + fiche.pays : ""}.`);
+      renderStatus(); renderPanneaux(); renderPays(); renderEditeur(); renderCalque(); renderListeElements();
+    } catch (e) {
+      toast("L’élément n’a pas pu être enregistré. Le serveur du site tourne-t-il encore ?");
+    } finally { $("enregistrer").disabled = false; }
+  }
+
+  async function supprimer() {
+    const b = S.b; if (!b || b.nouveau) return;
+    if (!confirm(`Mettre l’élément ${numero(b.id)} à la corbeille ? Ses fichiers partent dans « donnees/corbeille ».`)) return;
+    try {
+      const r = await fetch(`/api/elements/${encodeURIComponent(b.id)}`, { method: "DELETE" });
+      if (!r.ok) throw new Error();
+    } catch (e) { toast("La suppression n’a pas abouti."); return; }
+    S.elements = S.elements.filter((e) => e.id !== b.id);
+    renumeroter(); fermerEditeur(); renderStatus(); renderPanneaux(); renderPays();
+    toast("Élément mis à la corbeille.");
+  }
+
+  function renderPays() {
+    const vus = new Set(S.elements.map((e) => (e.pays || "").trim()).filter(Boolean));
+    ["Suisse", "France"].forEach((p) => vus.add(p));
+    $("listePays").innerHTML = [...vus].sort((a, b) => a.localeCompare(b, "fr")).map((p) => `<option value="${esc(p)}">`).join("");
+  }
+
+  // ================================================================ COMPARER
+  setSeg("segDispo", S.prefs.dispo); setSeg("segGroupe", S.prefs.groupe); setSeg("segTaille", S.prefs.taille);
+  $("hauteur").value = S.prefs.hauteur;
+  for (const [id, cle] of [["segDispo", "dispo"], ["segGroupe", "groupe"], ["segTaille", "taille"]]) {
+    $(id).addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.prefs[cle] = b.dataset.v; savePrefs(); setSeg(id, b.dataset.v); renderAtlas(); });
+  }
+  $("hauteur").addEventListener("input", (e) => { S.prefs.hauteur = +e.target.value; savePrefs(); renderAtlas(); });
+
+  function groupes() {
+    const g = S.prefs.groupe, ordreP = new Map(S.panneaux.map((p, i) => [p.id, i]));
+    const cle = (e) => {
+      if (g === "fonction") return CAT[e.fonction] ? e.fonction : "";
+      if (g === "panneau") return e.panneau;
+      return (e.pays || "").trim();
+    };
+    const map = new Map();
+    S.elements.forEach((e) => { const k = cle(e); if (!map.has(k)) map.set(k, []); map.get(k).push(e); });
+    const lib = (k) => {
+      if (g === "fonction") return k ? { titre: CAT[k].label, num: CAT[k].n, couleur: CAT[k].color } : { titre: "Fonction non renseignée" };
+      if (g === "panneau") { const p = panneau(k); return { titre: p ? p.nom || "Panneau" : "Panneau supprimé", num: ordreP.has(k) ? ordreP.get(k) + 1 : "" }; }
+      return { titre: k || "Pays non renseigné" };
+    };
+    const rang = (k) => {
+      if (g === "fonction") return k ? CAT[k].n : 99;
+      if (g === "panneau") return ordreP.has(k) ? ordreP.get(k) : 999;
+      return k ? 0 : 1;
+    };
+    return [...map.entries()].map(([k, liste]) => ({ k, liste, ...lib(k) }))
+      .sort((a, b) => rang(a.k) - rang(b.k) || a.titre.localeCompare(b.titre, "fr"));
+  }
+
+  function specHTML(e) {
+    const H = S.prefs.hauteur;
+    const type = TYPE[e.type] || TYPE.picto, p = panneau(e.panneau);
+    const titre = [numero(e.id), type.label, e.pays, p && p.nom, e.texte && "« " + e.texte + " »"].filter(Boolean).join(" · ");
+    if (S.prefs.taille === "echelle") {
+      // tous les panneaux ramenés à la même largeur : l'élément garde sa taille relative sur son panneau
+      const larg = (e.rect.w * ((e.bord && e.bord.w) || 1)) * H * 6;
+      return `<button type="button" class="spec echelle" data-el="${esc(e.id)}" title="${esc(titre)}"><img src="${esc(srcElement(e))}" alt="${esc(titre)}" style="width:${Math.max(4, larg).toFixed(1)}px" loading="lazy"><span class="spec-num">${numero(e.id)}</span></button>`;
+    }
+    return `<button type="button" class="spec" data-el="${esc(e.id)}" title="${esc(titre)}" style="--h:${H}px"><img src="${esc(srcElement(e))}" alt="${esc(titre)}" loading="lazy"><span class="spec-num">${numero(e.id)}</span></button>`;
+  }
+  const teteGroupe = (g) => `${g.couleur ? `<i class="carre" style="background:${g.couleur};margin-right:.4em"></i>` : ""}${g.num ? `<span class="num">${g.num}</span>` : ""}${esc(g.titre)}`;
+
+  function renderAtlas() {
+    const els = S.elements;
+    if (!els.length) {
+      $("constat").textContent = "";
+      $("atlas").innerHTML = `<p class="vide-atlas">Aucun élément pour l’instant. Commencez dans <a href="#extraire">Extraire</a> : tracez un cadre autour d’un titre, d’une image ou d’un pictogramme.</p>`;
+      $("legendeNum").innerHTML = ""; return;
+    }
+    // constat
+    const par = Object.fromEntries(TYPES.map((t) => [t.id, els.filter((e) => (TYPE[e.type] ? e.type : "picto") === t.id).length]));
+    const nP = new Set(els.map((e) => e.panneau)).size, pays = new Set(els.map((e) => (e.pays || "").trim()).filter(Boolean));
+    const morceaux = [pluriel(par.titre, "titre", "titres"), pluriel(par.image, "image", "images"), pluriel(par.picto, "pictogramme", "pictogrammes")];
+    $("constat").innerHTML = `Le corpus compte <mark>${esc(pluriel(els.length, "élément", "éléments"))}</mark> : ${esc(morceaux.slice(0, 2).join(", "))} et ${esc(morceaux[2])}, extraits de ${esc(pluriel(nP, "panneau", "panneaux"))}${pays.size ? " venant de " + esc(pluriel(pays.size, "pays", "pays")) : ""}.`;
+
+    const G = groupes();
+    const deType = (liste, t) => liste.filter((e) => (TYPE[e.type] ? e.type : "picto") === t);
+    let h = "";
+    if (S.prefs.dispo === "tableau") {
+      h += `<div class="tableau" style="grid-template-columns:minmax(120px,.55fr) repeat(${TYPES.length}, minmax(0,1fr))">`;
+      h += `<div class="t-col t-tete-ligne"></div>` + TYPES.map((t) => `<div class="t-col"><span class="num">${t.n}</span>${t.pluriel} <span class="count">${par[t.id]}</span></div>`).join("");
+      G.forEach((g) => {
+        h += `<div class="t-tete-ligne">${teteGroupe(g)}<small>${pluriel(g.liste.length, "élément", "éléments")}</small></div>`;
+        TYPES.forEach((t) => {
+          const l = deType(g.liste, t.id);
+          h += `<div class="cellule">${l.length ? l.map(specHTML).join("") : `<span class="vide-cell">—</span>`}</div>`;
+        });
+      });
+      h += `</div>`;
+    } else {
+      TYPES.forEach((t) => {
+        if (!par[t.id]) return;
+        h += `<section class="planche-type"><h2 class="pl-titre"><span><span class="num">${String(t.n).padStart(2, "0")}</span>${t.pluriel}</span><span class="count">${pluriel(par[t.id], "élément", "éléments")}</span></h2>`;
+        G.forEach((g) => {
+          const l = deType(g.liste, t.id); if (!l.length) return;
+          h += `<div class="rang"><div class="rang-tete">${teteGroupe(g)}<small>${l.length}</small></div><div class="rang-specs">${l.map(specHTML).join("")}</div></div>`;
+        });
+        h += `</section>`;
+      });
+    }
+    $("atlas").innerHTML = h;
+
+    $("legendeNum").innerHTML = els.map((e) => {
+      const p = panneau(e.panneau), t = TYPE[e.type] || TYPE.picto;
+      const bouts = [t.label, e.pays, p ? (p.nom || "Panneau") + (p.annee ? " (" + p.annee + ")" : "") : "", CAT[e.fonction] ? CAT[e.fonction].label : ""].filter(Boolean).map(esc).join(" · ");
+      return `<li><span class="n">${numero(e.id)}</span><span>${bouts}${e.texte ? ` <em>« ${esc(e.texte)} »</em>` : ""}</span></li>`;
+    }).join("");
+  }
+
+  $("atlas").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-el]"); if (!b) return;
+    return;
+  });
+
+  $("csv").addEventListener("click", () => {
+    const col = ["numero", "type", "pays", "fonction", "panneau", "lieu", "annee", "texte", "note", "largeur_sur_panneau", "fichier"];
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lignes = S.elements.map((e) => {
+      const p = panneau(e.panneau) || {};
+      return [numero(e.id), (TYPE[e.type] || TYPE.picto).label, e.pays, CAT[e.fonction] ? CAT[e.fonction].label : "", p.nom, p.lieu, p.annee, e.texte, e.note,
+        ((e.rect.w * ((e.bord && e.bord.w) || 1)) * 100).toFixed(1) + " %", e.fichier].map(q).join(";");
+    });
+    const blob = new Blob(["﻿" + col.join(";") + "\n" + lignes.join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "elements-detoures.csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  window.addEventListener("beforeunload", (e) => { if (S.b && S.sale) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("resize", () => { if (!$("vue-extraire").hidden) renderCalque(); });
+
+  renderEditeur();
+  charger();
+})();
+</script>
+</body>
+</html>

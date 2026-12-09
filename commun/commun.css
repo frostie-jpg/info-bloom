@@ -1,0 +1,51 @@
+/* Site commun du mémoire — base partagée par l'accueil et les deux analyses.
+   Noir et blanc, une seule typo, filets noirs. La couleur ne sert qu'aux données :
+   pastilles rondes = observations de terrain, carrés = surfaces des panneaux. */
+
+@font-face {
+  font-family: "Vevey Positive";
+  src: local("Vevey Positive"), local("Vevey-Positive"), url("Vevey-Positive.otf") format("opentype");
+  font-display: swap;
+}
+
+:root {
+  --fond: #fff;
+  --encre: #000;
+  --gris: #757575;
+  --gris-clair: #e4e4e4;
+  --papier: #f2f2f2;
+  --ligne: #000;
+  --typo: "Vevey Positive", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --gouttiere: 24px;
+  /* couleurs communes aux deux analyses */
+  --rouge: #e0261b;
+  --vert: #1f9d55;
+  --violet: #7b3fc4;
+  --jaune: #f2b705;
+}
+
+/* ---------- barre du site, en haut de chaque page */
+.site-nav {
+  display: flex; align-items: center; gap: 0 var(--gouttiere); flex-wrap: wrap;
+  padding: 10px var(--gouttiere); border-bottom: 1px solid var(--ligne);
+  font: 15px/1.3 var(--typo); background: var(--fond); color: var(--encre);
+}
+.site-nav[hidden] { display: none; }
+.site-nav a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: .5em; }
+.site-nav a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.site-nav .site-accueil { margin-right: auto; }
+.site-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.site-nav .site-autre { color: var(--gris); }
+
+/* marque : un module de la grille, quatre carrés */
+.marque { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 1.5px; width: 13px; height: 13px; flex: none; }
+.marque i { display: block; }
+.marque i:nth-child(1) { background: var(--rouge); }
+.marque i:nth-child(2) { background: var(--vert); }
+.marque i:nth-child(3) { background: var(--encre); }
+.marque i:nth-child(4) { background: var(--jaune); }
+
+@media (max-width: 900px) {
+  :root { --gouttiere: 16px; }
+  .site-nav .site-libelle-long { display: none; }
+}

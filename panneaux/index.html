@@ -1,0 +1,1265 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Analyse des panneaux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../commun/commun.css">
+<style>
+/* Analyse des panneaux — même esthétique que les Enquêtes de terrain : noir et blanc, une seule typo,
+   filets noirs, aucun arrondi. La couleur ne sert qu'aux fonctions codées (carrés). */
+@font-face {
+  font-family: "Vevey Positive";
+  src: local("Vevey Positive"), local("Vevey-Positive"), url("../commun/Vevey-Positive.otf") format("opentype");
+  font-display: swap;
+}
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --ink: #000;
+  --muted: #757575;
+  --line: #000;
+  --line-soft: #e4e4e4;
+  --accent: #000;
+  --accent-ink: #fff;
+  --accent-soft: #f2f2f2;
+  --stage: #fff;          /* fond blanc sous les panneaux et les diagrammes (captures pour le mémoire) */
+  --hatch: #b5b5b5;
+  --hatch-bg: #fff;
+  --warn: #9A5B00;
+  --danger: #c41d12;
+  --typo: "Vevey Positive", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --f-display: var(--typo);
+  --f-body: var(--typo);
+  --f-mono: var(--typo);
+  --gouttiere: 24px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.3 var(--typo); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-weight: normal; margin: 0; text-wrap: balance; }
+strong, b { font-weight: normal; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+.wrap { padding-left: max(var(--gouttiere), env(safe-area-inset-left, 0px)); padding-right: max(var(--gouttiere), env(safe-area-inset-right, 0px)); }
+
+/* En-tête, comme celui des enquêtes */
+.top { padding-top: 32px; }
+.top-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px var(--gouttiere); padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.brand p.surtitre { color: var(--muted); margin: 0 0 6px; }
+.brand h1 { font-size: clamp(34px, 4.6vw, 64px); line-height: .95; letter-spacing: -.02em; }
+.brand p.chapo { margin: 10px 0 0; color: var(--muted); max-width: 40em; }
+.tabs { display: flex; gap: 0 1.2em; justify-self: end; }
+.tabs a { text-decoration: none; color: var(--muted); }
+.tabs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.tabs a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.status { grid-column: 1 / -1; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.status::before { content: ""; width: 7px; height: 7px; background: var(--hatch); flex: none; }
+.status[data-tone="ok"]::before { background: var(--ink); }
+.status[data-tone="warn"] { color: var(--warn); }
+.status[data-tone="warn"]::before { background: var(--warn); }
+
+main { padding-block: var(--gouttiere) 64px; }
+
+/* Atelier */
+.workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr) 320px; gap: var(--gouttiere); align-items: start; }
+.panel { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sec-head h2, .panel > h2 { font-size: 15px; color: var(--muted); }
+.count { font-size: 14px; color: var(--muted); }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+
+.plist { list-style: none; margin: 0 0 0; padding: 0; display: flex; flex-direction: column; }
+.plist li { border-bottom: 1px solid var(--line); }
+.plist li:first-child { border-top: 1px solid var(--line); }
+.plist button { width: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; padding: 8px 0; border: 0; background: none; cursor: pointer; }
+.plist button:hover .pname { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.plist button[aria-current="true"] { background: var(--ink); color: var(--surface); padding-left: 8px; padding-right: 8px; margin: 0 -8px; width: calc(100% + 16px); }
+.plist button[aria-current="true"] .pmeta { color: inherit; opacity: .7; }
+.thumb { width: 40px; height: 52px; object-fit: cover; background: var(--stage); display: block; }
+.plist .pname { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .pmeta { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-bar { display: flex; height: 4px; overflow: hidden; margin-top: 5px; background: var(--line-soft); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; }
+.btn:hover { background: var(--ink); color: var(--surface); }
+.btn-primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn-primary:hover { background: var(--surface); color: var(--ink); }
+.btn-danger { color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: var(--danger); color: var(--surface); }
+.btn-danger.confirm { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--surface); color: var(--ink); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field label { font-size: 13px; color: var(--muted); }
+.field input, .field textarea, .field select { width: 100%; padding: 5px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; }
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-bottom-width: 2px; padding-bottom: 4px; }
+.field textarea { resize: vertical; min-height: 56px; }
+.meta { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Scène */
+.stage-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.seg { display: inline-flex; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); text-decoration: none; }
+.opacity { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.opacity input { width: 110px; accent-color: var(--ink); }
+.toolbar .hint { flex-basis: 100%; }
+.grid-sel { padding: 4px 6px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); font-size: 14px; color: var(--ink); }
+.cells { font-style: normal; font-size: 12px; color: var(--muted); margin-left: 4px; }
+.stage { background: var(--stage); box-shadow: inset 0 0 0 1px var(--line-soft); padding: var(--gouttiere); display: flex; justify-content: center; align-items: flex-start; min-height: 420px; }
+.canvas { position: relative; width: min(100%, calc((100vh - 200px) * var(--ar, .7))); aspect-ratio: var(--ar, .7); max-width: 100%; background: var(--hatch-bg); }
+.canvas img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+.canvas svg [data-zid] { cursor: move; }
+.canvas svg [data-handle] { cursor: nwse-resize; }
+.canvas svg [data-handle="ne"], .canvas svg [data-handle="sw"] { cursor: nesw-resize; }
+.canvas.readonly svg, .canvas.readonly svg [data-zid] { cursor: default; }
+.empty { max-width: 420px; text-align: center; padding: 48px 16px; color: var(--muted); display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.empty h3 { font-size: 24px; color: var(--ink); letter-spacing: -.01em; }
+.empty p { margin: 0; }
+
+/* Palette des fonctions : carrés de couleur, comme les modules de la grille */
+.palette { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--gouttiere); }
+.cat-btn { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 6px; margin: 0 -6px; border: 0; border-bottom: 1px solid var(--line-soft); background: none; cursor: pointer; text-align: left; font-size: 14px; }
+.cat-btn:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.cat-btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); text-decoration: none; }
+.cat-btn[aria-pressed="true"] .kbd { color: inherit; opacity: .7; border-color: currentColor; }
+.sw { width: 12px; height: 12px; display: inline-block; flex: none; }
+.sw-nc { background: radial-gradient(circle, var(--ink) 0 .7px, transparent 1px) 0 0 / 4px 4px, var(--hatch-bg); box-shadow: inset 0 0 0 1px var(--ink); }
+.kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line-soft); padding: 0 4px; }
+.cat-def { margin: 0; font-size: 14px; color: var(--muted); padding: 10px 12px; background: var(--stage); }
+.cat-def strong { color: var(--ink); }
+
+.zone-head { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.zone-num { font-size: 14px; color: var(--muted); }
+
+/* Proportions */
+.bar { display: flex; height: 28px; overflow: hidden; background: var(--line-soft); }
+.bar span { display: flex; align-items: center; justify-content: center; font-size: 11.5px; overflow: hidden; white-space: nowrap; min-width: 0; }
+.seg-nc { background: radial-gradient(circle, var(--ink) 0 .7px, transparent 1px) 0 0 / 4px 4px, var(--hatch-bg); color: var(--ink); }
+.shares { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.shares li { display: grid; grid-template-columns: 1.5em 12px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.shares .pct { font-variant-numeric: tabular-nums; text-align: right; font-size: 14px; }
+.shares .track { height: 4px; background: var(--line-soft); overflow: hidden; }
+.shares .track i { display: block; height: 100%; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.check input { accent-color: var(--ink); }
+.measure-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+
+/* Comparer */
+.compare-head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.compare-head h2 { font-size: 28px; line-height: 1.05; letter-spacing: -.01em; margin-right: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: var(--gouttiere); font-size: 14px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 40px var(--gouttiere); }
+.pcard { background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 0 0; display: flex; flex-direction: column; gap: 10px; cursor: pointer; text-align: left; min-width: 0; }
+.pcard:hover h3 { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.pcard .maps { display: flex; gap: 8px; height: 170px; justify-content: flex-start; background: var(--stage); padding: 10px; }
+.pcard .maps img, .pcard .maps svg { height: 100%; width: auto; max-width: 48%; display: block; }
+.pcard h3 { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard .pmeta { font-size: 13px; color: var(--muted); }
+.pcard .dom { font-size: 14px; }
+.table-wrap { overflow-x: auto; margin-top: 48px; border-top: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); padding-left: 0; }
+thead th { font-weight: normal; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+thead th .sw { vertical-align: -1px; margin-right: 4px; }
+td.num { font-variant-numeric: tabular-nums; }
+td.num.zero { color: var(--hatch); }
+tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px; font-size: 14px; max-width: min(520px, calc(100vw - 32px)); z-index: 20; }
+
+/* Formes (texte / image / pictogramme) : textures noires, pour ne pas se confondre avec les couleurs des fonctions */
+.sw-texte { background: repeating-linear-gradient(0deg, var(--ink) 0 1px, var(--hatch-bg) 1px 3px); box-shadow: inset 0 0 0 1px var(--ink); }
+.sw-image { background: var(--ink); }
+.sw-picto { background: repeating-linear-gradient(45deg, var(--ink) 0 1px, var(--hatch-bg) 1px 3.5px); box-shadow: inset 0 0 0 1px var(--ink); }
+.sw-sans { background: var(--hatch-bg); box-shadow: inset 0 0 0 1px var(--ink); }
+.constat mark.forme { background: var(--ink); color: var(--surface); }
+.forme-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.forme-row .lab { font-size: 13px; color: var(--muted); }
+.forme-seg button { display: inline-flex; align-items: center; gap: 6px; }
+.pie .lab-forme { fill: var(--ink); stroke: var(--stage); stroke-width: 4px; paint-order: stroke; }
+.pies { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 18px var(--gouttiere); }
+.pie-item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.pie-item .fig-n { font-size: 13px; }
+.pie-item:hover .fig-n, .pie-item:focus-visible .fig-n { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.pie-item svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fig-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--muted); margin: -6px 0 16px; }
+.fig-legende span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Figures en « planche » (réf. Public Spaces NY et page japonaise) :
+   papier, filets noirs fins, numéros fixes par fonction, chiffres posés dans les blocs. */
+.planche { background: var(--stage); padding: 18px; margin: 0; }
+.panel.planche { padding-top: 10px; }
+.constat { font-size: 26px; line-height: 1.12; letter-spacing: -.01em; margin: 0; }
+.constat mark { color: #000; padding: 0 .12em; }
+.constat-corpus { font-size: clamp(28px, 3.4vw, 46px); max-width: 21em; margin: 6px 0 22px; }
+.pie svg { width: 100%; max-width: 250px; display: block; margin: 4px auto; overflow: visible; }
+.pie text, .fig text { font-family: var(--typo); }
+.pie .lab-in { fill: #000; }
+.pie .lab-out { fill: var(--ink); }
+.shares .n, .legend b, .num-list .n { font-weight: normal; color: var(--ink); }
+.legend b { margin-right: -2px; }
+.fig svg { width: 100%; height: auto; display: block; }
+.fig + .num-list, .num-list + .fig { margin-top: var(--gouttiere); }
+.fig-titre { font-size: 15px; margin: 0 0 14px; }
+.fig-item { cursor: pointer; }
+.fig-item:hover .fig-n { text-decoration: underline; }
+.fig .fig-n { font-size: 13px; fill: var(--ink); }
+.fig .fig-v { font-size: 12px; fill: #000; }
+.num-list { list-style: none; margin: 14px 0 0; padding: 0; columns: 3 240px; column-gap: var(--gouttiere); font-size: 14px; }
+.num-list li { break-inside: avoid; padding: 3px 0; }
+.num-list button { all: unset; cursor: pointer; display: grid; grid-template-columns: 1.8em 1fr; }
+.num-list button:hover .nom, .num-list button:focus-visible .nom { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.num-list .m { color: var(--muted); grid-column: 2; }
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 300px; }
+  .corpus { grid-column: 1 / -1; }
+  .corpus .plist { flex-direction: row; overflow-x: auto; padding-bottom: 4px; gap: 0 var(--gouttiere); }
+  .corpus .plist li { flex: 0 0 210px; border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px) {
+  :root { --gouttiere: 16px; }
+  .top-inner { grid-template-columns: 1fr; }
+  .tabs { justify-self: start; }
+}
+@media (max-width: 780px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .canvas { width: 100%; }
+  .toolbar .hint { margin-left: 0; }
+  .stage { padding: 10px; min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<nav class="site-nav" id="siteNav" aria-label="Site" hidden>
+  <a class="site-accueil" href="../"><span class="marque" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mémoire de master<span class="site-libelle-long">&nbsp;— Cyanobactéries</span></a>
+  <a href="./" aria-current="page">Analyse des panneaux</a>
+  <a href="../elements/">Éléments détourés</a>
+  <a href="../visualisation-bleu/">Prolifération médiatique</a>
+</nav>
+
+<header class="top">
+  <div class="top-inner wrap">
+    <div class="brand">
+      <p class="surtitre">Mémoire de master — Signalétique</p>
+      <h1>Analyse des panneaux</h1>
+      <p class="chapo">Part de chaque fonction de communication sur les panneaux d’avertissement cyanobactéries.</p>
+    </div>
+    <nav class="tabs" aria-label="Vues">
+      <a href="#annoter" id="tab-annoter">Annoter</a>
+      <a href="#comparer" id="tab-comparer">Comparer le corpus</a>
+    </nav>
+    <div class="status" id="status" role="status">Connexion au corpus…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-annoter" class="workspace">
+    <aside class="panel corpus">
+      <div class="sec-head"><h2>Corpus</h2><span class="count" id="count"></span></div>
+      <ul class="plist" id="panelList"></ul>
+      <label class="btn btn-primary" id="addBtn" for="fileInput">+ Ajouter un panneau</label>
+      <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <p class="hint" id="addHint">Photo JPEG, PNG ou WebP. Les photos HEIC de l’iPhone sont à convertir en JPEG avant.</p>
+      <div class="meta" id="meta" hidden>
+        <div class="field"><label for="m-nom">Nom</label><input id="m-nom" data-field="nom"></div>
+        <div class="field"><label for="m-lieu">Lieu</label><input id="m-lieu" data-field="lieu" placeholder="ex. Lac Léman, Vaud"></div>
+        <div class="meta-grid">
+          <div class="field"><label for="m-support">Support</label><input id="m-support" data-field="support" placeholder="Affiche"></div>
+          <div class="field"><label for="m-annee">Date</label><input id="m-annee" data-field="annee" placeholder="2025"></div>
+        </div>
+        <button class="btn btn-danger" id="delPanel" type="button">Supprimer ce panneau</button>
+      </div>
+    </aside>
+
+    <section class="stage-col">
+      <div class="toolbar">
+        <div class="seg" id="viewSeg" role="group" aria-label="Affichage">
+          <button type="button" data-view="image">Image seule</button>
+          <button type="button" data-view="overlay">Image + zones</button>
+          <button type="button" data-view="carte">Carte des fonctions</button>
+        </div>
+        <label class="opacity" for="gridSel">Grille
+          <select id="gridSel" class="grid-sel">
+            <option value="0">Aucune</option>
+            <option value="6">6 colonnes</option>
+            <option value="8">8 colonnes</option>
+            <option value="12">12 colonnes</option>
+            <option value="16">16 colonnes</option>
+            <option value="24">24 colonnes</option>
+          </select>
+        </label>
+        <button class="btn" type="button" id="snapAll">Caler toutes les zones sur la grille</button>
+        <label class="opacity" id="opacityWrap">Opacité des zones <input type="range" id="opacity" min="10" max="90" value="50"></label>
+        <p class="hint" id="toolHint">Glissez sur le panneau pour tracer une zone. Touches 1 à 0 : changer de fonction. Suppr : effacer.</p>
+      </div>
+      <div class="stage" id="stage">
+        <div class="canvas" id="canvas" hidden><img id="panelImg" alt="Panneau en cours d’analyse"><svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="Zones tracées sur le panneau"></svg></div>
+        <div class="empty" id="empty">
+          <h3>Chargement du corpus…</h3>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Fonctions</h2>
+        <div class="palette" id="palette"></div>
+        <p class="cat-def" id="catDef"></p>
+        <div class="forme-row"><span class="lab">Forme</span><div class="seg forme-seg" id="formeSeg" role="group" aria-label="Forme des zones"></div></div>
+      </section>
+      <section class="panel" id="zoneEditor" hidden></section>
+      <section class="panel planche">
+        <div class="sec-head"><h2>Proportions</h2><span class="count" id="zoneCount"></span></div>
+        <div class="measure-row">
+          <div class="seg measureSeg" role="group" aria-label="Mesure">
+            <button type="button" data-measure="surface">Surface</button>
+            <button type="button" data-measure="pondere">Surface × poids</button>
+          </div>
+          <label class="check"><input type="checkbox" class="relCheck" id="rel1"> Sans le fond non codé</label>
+        </div>
+        <p class="constat" id="constat"></p>
+        <div class="pie" id="pie"></div>
+        <ul class="shares" id="shares"></ul>
+        <p class="hint" id="measureHint"></p>
+      </section>
+      <section class="panel planche">
+        <div class="sec-head"><h2>Texte, image, pictogramme</h2><span class="count" id="formeCount"></span></div>
+        <p class="constat" id="constatForme"></p>
+        <div class="pie" id="pieForme"></div>
+        <ul class="shares" id="sharesForme"></ul>
+      </section>
+    </aside>
+  </section>
+
+  <section id="view-comparer" hidden>
+    <div class="compare-head">
+      <h2>Le corpus côte à côte</h2>
+      <div class="seg measureSeg" role="group" aria-label="Mesure">
+        <button type="button" data-measure="surface">Surface</button>
+        <button type="button" data-measure="pondere">Surface × poids</button>
+      </div>
+      <label class="check"><input type="checkbox" class="relCheck" id="rel2"> Sans le fond non codé</label>
+      <div class="btn-row">
+        <button class="btn" type="button" id="expShares">Exporter les proportions (CSV)</button>
+        <button class="btn" type="button" id="expZones">Exporter les zones (CSV)</button>
+      </div>
+    </div>
+    <p class="constat constat-corpus" id="constatCorpus"></p>
+    <div class="legend" id="legend"></div>
+    <figure class="planche fig" id="cards"></figure>
+    <ol class="num-list" id="numList"></ol>
+    <figure class="planche fig" id="mekko"></figure>
+    <figure class="planche fig" id="piesForme"></figure>
+    <div class="table-wrap"><table id="matrix"></table></div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- Grille de lecture ----------
+  // Catégories et couleurs de la planche « interface-panneaux » (PDF), dans son ordre.
+  // Le numéro de chaque fonction est fixe : touche du clavier, légende, camembert.
+  const CATS = [
+    { id: "interdire",   label: "Interdire",   color: "#EA3323", ink: "#000000", phrase: "sert à interdire", def: "Pose une interdiction ou une obligation formelle (« Baignade interdite »), souvent signée par une autorité." },
+    { id: "alerter",     label: "Alerter",     color: "#EB4E27", ink: "#000000", phrase: "sert à alerter", def: "Signale un danger présent ou possible : titres d’avertissement, « Attention », « Danger », pictogrammes de danger." },
+    { id: "prevenir",    label: "Prévenir",    color: "#F3ADFA", ink: "#000000", phrase: "sert à prévenir", def: "Conseille des comportements de précaution et dit quoi faire en cas d’exposition : éviter la baignade, tenir les chiens, symptômes, médecin." },
+    { id: "informer",    label: "Informer",    color: "#50B133", ink: "#000000", phrase: "sert à informer", def: "Donne des faits et du contexte : ce que sont les cyanobactéries, quand et pourquoi elles prolifèrent." },
+    { id: "reconnaitre", label: "Reconnaître", color: "#3C89F7", ink: "#000000", phrase: "aide à reconnaître le phénomène", def: "Aide à identifier le phénomène sur place : photos, descriptions de la couleur ou de l’aspect de l’eau." },
+    { id: "emetteur",    label: "Émetteur",    color: "#7E7D81", ink: "#000000", phrase: "présente l’émetteur", def: "Qui parle et où en savoir plus : logo, institution, signature, date, QR code, site web, numéro." },
+  ];
+  const CAT = Object.fromEntries(CATS.map((c, i) => [c.id, { ...c, n: i + 1, key: String(i + 1) }]));
+  // Anciennes fonctions (grille à 10) → fonctions du PDF. « Vide » redevient du fond non codé.
+  const ANCIENNES = { agir: "prevenir", sensibiliser: "informer", renvoyer: "emetteur" };
+  const canon = (id) => (CAT[id] ? id : (ANCIENNES[id] || "noncode"));
+  const NONCODE = { id: "noncode", label: "Fond non codé" };
+  // Forme de chaque zone : deuxième lecture, indépendante de la fonction. Touches T, I, P.
+  const FORMES = [
+    { id: "texte", label: "Texte",       lettre: "T", phrase: "est du texte" },
+    { id: "image", label: "Image",       lettre: "I", phrase: "est occupé par des images" },
+    { id: "picto", label: "Pictogramme", lettre: "P", phrase: "est fait de pictogrammes" },
+  ];
+  const FORME = Object.fromEntries(FORMES.map((f) => [f.id, f]));
+  const SANSFORME = { id: "sansforme", label: "Forme non renseignée" };
+  const NC_CAT = { id: "noncode", label: "Non codé", color: "#D6D6D3", ink: "#000000", n: "" };
+  const POIDS = { 1: { label: "Faible", w: 0.5 }, 2: { label: "Moyen", w: 1 }, 3: { label: "Fort", w: 2 } };
+  const LOCAL_KEY = "analyseur-panneaux-v1";
+  const PREF_KEY = "analyseur-panneaux-prefs";
+
+  // ---------- État ----------
+  const S = {
+    mode: "loading", loaded: false, canWrite: true,
+    panels: new Map(), curId: null,
+    view: "overlay", opacity: 0.5, activeCat: "alerter", activeForme: "texte", sel: null,
+    measure: "surface", rel: false, route: "annoter",
+  };
+  let db = null, assets = null, downloads = null;
+  const dirty = new Set(), editRev = {}, saving = {}, timers = {};
+  const $ = (id) => document.getElementById(id);
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const pct = (v, d = 1) => (v * 100).toFixed(d).replace(".", ",") + " %";
+  const catOf = (id) => CAT[canon(id)] || NC_CAT;
+
+  function readPrefs() {
+    try { Object.assign(S, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (e) {}
+    if (!["image", "overlay", "carte"].includes(S.view)) S.view = "overlay";
+    if (!CAT[S.activeCat]) S.activeCat = "alerter";
+    if (!FORME[S.activeForme]) S.activeForme = "texte";
+    if (!["surface", "pondere"].includes(S.measure)) S.measure = "surface";
+  }
+  function writePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify({ view: S.view, opacity: S.opacity, activeCat: S.activeCat, activeForme: S.activeForme, measure: S.measure, rel: S.rel, curId: S.curId })); } catch (e) {}
+  }
+
+  function imgSrc(p) {
+    if (p && typeof p.imageFile === "string" && /^donnees\/images\/[A-Za-z0-9_-]+\.(jpe?g|png|webp|gif)$/i.test(p.imageFile) && (S.mode === "fichier" || S.mode === "lecture")) return p.imageFile;
+    if (p && typeof p.image === "string" && /^[0-9a-f]{32}$/i.test(p.image)) return "/_blob/" + p.image;
+    if (p && typeof p.imageData === "string" && p.imageData.startsWith("data:image/")) return p.imageData;
+    return "";
+  }
+  function orderedPanels() {
+    return [...S.panels.values()].sort((a, b) => String(a.cree || "").localeCompare(String(b.cree || "")));
+  }
+  const cur = () => S.panels.get(S.curId) || null;
+  const zonesOf = (p) => (Array.isArray(p && p.zones) ? p.zones : []);
+
+  // ---------- Grille de carrés ----------
+  // La largeur du panneau est divisée en `grille` colonnes ; les lignes ont la même hauteur
+  // que les colonnes ont de largeur, pour que chaque module soit un carré.
+  const GRID_DEFAULT = 12;
+  function gridOf(p) {
+    const cols = Number(p && p.grille) || 0;
+    if (!cols) return null;
+    const W = p.imageW || 1000, H = p.imageH || 1400;
+    const cw = 1 / cols, ch = (W / cols) / H;
+    return { cols, rows: Math.ceil(1 / ch - 1e-6), cw, ch };
+  }
+  const snapTo = (v, step) => clamp(Math.round(v / step) * step);
+  const onLine = (v, step) => Math.abs(v - snapTo(v, step)) < 1e-6 || Math.abs(v - 1) < 1e-6;
+  const isSnapped = (z, g) => onLine(z.x, g.cw) && onLine(z.x + z.w, g.cw) && onLine(z.y, g.ch) && onLine(z.y + z.h, g.ch);
+  function snapZone(z, g) {
+    let l = snapTo(z.x, g.cw), r = snapTo(z.x + z.w, g.cw), t = snapTo(z.y, g.ch), b = snapTo(z.y + z.h, g.ch);
+    if (r - l < g.cw / 2) { if (l + g.cw <= 1 + 1e-9) r = Math.min(1, l + g.cw); else l = Math.max(0, r - g.cw); }
+    if (b - t < g.ch / 2) { if (t + g.ch <= 1 + 1e-9) b = Math.min(1, t + g.ch); else t = Math.max(0, b - g.ch); }
+    z.x = l; z.y = t; z.w = r - l; z.h = b - t;
+  }
+  // Nombre de carrés attribués à chaque fonction (la zone au premier plan l'emporte).
+  function cellCounts(p) {
+    const g = gridOf(p); if (!g) return null;
+    const zs = zonesOf(p), acc = {};
+    for (let r = 0; r < g.rows; r++) {
+      const cy = Math.min((r + 0.5) * g.ch, (r * g.ch + 1) / 2);
+      for (let c = 0; c < g.cols; c++) {
+        const cx = (c + 0.5) * g.cw;
+        let cat = "noncode";
+        for (let i = zs.length - 1; i >= 0; i--) {
+          const z = zs[i];
+          if (cx >= z.x && cx < z.x + z.w && cy >= z.y && cy < z.y + z.h) { cat = canon(z.cat); break; }
+        }
+        acc[cat] = (acc[cat] || 0) + 1;
+      }
+    }
+    return { acc, total: g.rows * g.cols, g };
+  }
+  function gridLines(g, W, H, style, sw) {
+    let s = "";
+    for (let c = 1; c < g.cols; c++) { const x = c * g.cw * W; s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`; }
+    for (let r = 1; r < g.rows; r++) { const y = r * g.ch * H; if (y < H - 0.5) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`; }
+    return `<g style="${style}" stroke-width="${sw}" pointer-events="none">${s}</g>`;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5200);
+  }
+
+  // ---------- Calcul des proportions ----------
+  // On rastérise le panneau en grille 200×200 : la zone tracée en dernier recouvre les précédentes.
+  const N = 200;
+  function shares(p, measure = S.measure, rel = S.rel, by = "fonction") {
+    const zs = zonesOf(p);
+    const g = new Int16Array(N * N).fill(-1);
+    zs.forEach((z, i) => {
+      const x0 = clamp(Math.round(z.x * N), 0, N), x1 = clamp(Math.round((z.x + z.w) * N), 0, N);
+      const y0 = clamp(Math.round(z.y * N), 0, N), y1 = clamp(Math.round((z.y + z.h) * N), 0, N);
+      for (let y = y0; y < y1; y++) g.fill(i, y * N + x0, y * N + x1);
+    });
+    const acc = {}; let total = 0;
+    for (let j = 0; j < g.length; j++) {
+      const i = g[j];
+      if (i < 0 && rel) continue;
+      const cat = i < 0 ? "noncode" : by === "forme" ? (FORME[zs[i].forme] ? zs[i].forme : "sansforme") : canon(zs[i].cat);
+      const w = measure === "pondere" ? (i < 0 ? POIDS[1].w : (POIDS[zs[i].poids] || POIDS[2]).w) : 1;
+      acc[cat] = (acc[cat] || 0) + w; total += w;
+    }
+    if (!total) return [];
+    const ordre = by === "forme" ? [...FORMES.map((f) => f.id), "sansforme", "noncode"] : [...CATS.map((c) => c.id), "noncode"];
+    return ordre.filter((id) => acc[id]).map((id) => ({ id, share: acc[id] / total }));
+  }
+  function zoneArea(z) { return clamp(z.w) * clamp(z.h); }
+
+  function barHTML(list) {
+    return list.map((s) => {
+      const lab = s.share >= 0.07 ? pct(s.share, 0) : "";
+      const name = s.id === "noncode" ? NONCODE.label : catOf(s.id).label;
+      if (s.id === "noncode") return `<span class="seg-nc" style="width:${s.share * 100}%" title="${esc(name)} ${pct(s.share)}">${lab}</span>`;
+      const c = catOf(s.id);
+      return `<span style="width:${s.share * 100}%;background:${c.color};color:${c.ink}" title="${esc(name)} ${pct(s.share)}">${lab}</span>`;
+    }).join("");
+  }
+  function hatchDef(id, size, stroke) {
+    // Fond non codé : trame de points, comme les zones « partiellement accessibles » de la réf. Public Spaces
+    return `<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"><rect width="${size}" height="${size}" style="fill:var(--hatch-bg)"/><circle cx="${size / 2}" cy="${size / 2}" r="${stroke * 0.5}" style="fill:var(--ink)" fill-opacity=".55"/></pattern>`;
+  }
+  function miniMap(p, hid) {
+    const W = p.imageW || 1000, H = p.imageH || 1400, k = W / 120;
+    const g = gridOf(p), gap = g ? 0.08 * (W / g.cols) : 0;
+    let h = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="Carte des fonctions"><defs>${hatchDef(hid, 6 * k, 2 * k)}</defs><rect width="${W}" height="${H}" style="fill:url(#${hid})"/>`;
+    zonesOf(p).forEach((z) => {
+      h += `<rect x="${z.x * W}" y="${z.y * H}" width="${z.w * W}" height="${z.h * H}" fill="${catOf(z.cat).color}" style="stroke:var(--ink)" stroke-width="${0.5 * k}"/>`;
+    });
+    return h + `<rect width="${W}" height="${H}" fill="none" style="stroke:var(--ink)" stroke-width="${0.8 * k}"/></svg>`;
+  }
+
+  // ---------- Enregistrement ----------
+  function scheduleSave(id) {
+    if (!id) return;
+    dirty.add(id); editRev[id] = (editRev[id] || 0) + 1;
+    clearTimeout(timers[id]);
+    timers[id] = setTimeout(() => flush(id), 700);
+    renderStatus();
+  }
+  function bodyOf(p) { const b = JSON.parse(JSON.stringify(p)); delete b.id; return b; }
+  async function flush(id) {
+    if (saving[id]) { await saving[id]; return flush(id); }
+    const p = S.panels.get(id);
+    if (!p) { dirty.delete(id); return; }
+    p.modifie = new Date().toISOString();
+    const rev = editRev[id];
+    if (S.mode === "fichier") {
+      saving[id] = (async () => {
+        try {
+          const r = await fetch("/api/panneaux/" + encodeURIComponent(id), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bodyOf(p)) });
+          if (!r.ok) throw new Error(String(r.status));
+          if (editRev[id] === rev) dirty.delete(id);
+        } catch (e) { toast("La modification n’a pas pu être enregistrée dans le dossier. Le serveur du site tourne-t-il encore ?"); }
+        finally { saving[id] = null; renderStatus(); }
+      })();
+      await saving[id]; return;
+    }
+    if (S.mode !== "cloud") { persistLocal(); if (editRev[id] === rev) dirty.delete(id); renderStatus(); return; }
+    saving[id] = (async () => {
+      try {
+        await db.collection("panneaux").doc(id).set(bodyOf(p));
+        if (editRev[id] === rev) dirty.delete(id);
+      } catch (e) {
+        if (e && e.code === "invalid_argument") { S.canWrite = false; dirty.delete(id); toast("Vous pouvez consulter ce corpus, mais pas le modifier."); renderAll(); }
+        else if (e && e.code === "quota_exceeded") toast("Le corpus est plein : supprimez des panneaux pour en ajouter.");
+        else toast("La modification n’a pas pu être enregistrée. Réessayez dans un instant.");
+      } finally { saving[id] = null; renderStatus(); }
+    })();
+    await saving[id];
+  }
+  function persistLocal() {
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(orderedPanels())); }
+    catch (e) { toast("Ce navigateur n’a pas pu garder le panneau (espace insuffisant ou stockage bloqué). Il reste visible jusqu’à la fermeture de l’onglet."); }
+  }
+  function loadLocal() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+      if (Array.isArray(arr)) arr.forEach((p) => p && p.id && S.panels.set(p.id, p));
+    } catch (e) {}
+  }
+  const canEdit = () => S.mode === "local" || S.mode === "fichier" || (S.mode === "cloud" && S.canWrite);
+
+  // ---------- Rendus ----------
+  function renderStatus() {
+    const st = $("status");
+    if (S.mode === "loading") { st.dataset.tone = ""; st.textContent = "Connexion au corpus…"; return; }
+    if (S.mode === "fichier") {
+      const busy = dirty.size > 0 || Object.values(saving).some(Boolean);
+      st.dataset.tone = busy ? "" : "ok";
+      st.textContent = busy ? "Enregistrement…" : "Enregistré dans « Outil analyse panneaux/donnees »";
+      return;
+    }
+    if (S.mode === "lecture") { st.dataset.tone = ""; st.textContent = "Corpus en lecture seule"; return; }
+    if (S.mode === "local") { st.dataset.tone = "warn"; st.textContent = "Mode local : panneaux gardés dans ce navigateur seulement"; return; }
+    if (!S.canWrite) { st.dataset.tone = ""; st.textContent = "Corpus en lecture seule"; return; }
+    const busy = dirty.size > 0 || Object.values(saving).some(Boolean);
+    st.dataset.tone = busy ? "" : "ok";
+    st.textContent = busy ? "Enregistrement…" : (S.loaded ? "Corpus partagé, enregistré" : "Corpus partagé");
+  }
+
+  function renderList() {
+    const list = orderedPanels();
+    $("count").textContent = list.length ? String(list.length) : "";
+    $("panelList").innerHTML = list.map((p) => {
+      const sh = shares(p, "surface", false);
+      const meta = [p.lieu, p.support, p.annee].filter(Boolean).join(" · ") || `${zonesOf(p).length} zone${zonesOf(p).length > 1 ? "s" : ""}`;
+      const src = imgSrc(p);
+      return `<li><button type="button" data-pid="${esc(p.id)}" aria-current="${p.id === S.curId}">
+        ${src ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy">` : `<span class="thumb"></span>`}
+        <span style="min-width:0"><span class="pname" style="display:block">${esc(p.nom || "Sans titre")}</span><span class="pmeta" style="display:block">${esc(meta)}</span><span class="mini-bar">${barHTML(sh)}</span></span>
+      </button></li>`;
+    }).join("");
+    const canAdd = S.mode === "local" || S.mode === "fichier" || (S.mode === "cloud" && assets && S.canWrite);
+    $("addBtn").hidden = !canAdd;
+    $("addHint").textContent = canAdd
+      ? "Photo JPEG, PNG ou WebP. Les photos HEIC de l’iPhone sont à convertir en JPEG avant."
+      : ((S.mode === "loading" || S.mode === "lecture") ? "" : "Seules les personnes qui peuvent modifier cet outil ajoutent des panneaux.");
+  }
+
+  let metaFor = null;
+  function renderMeta(force) {
+    const p = cur(), m = $("meta");
+    m.hidden = !p;
+    if (!p) { metaFor = null; return; }
+    m.querySelectorAll("[data-field]").forEach((inp) => {
+      inp.disabled = !canEdit();
+      if (force || metaFor !== p.id || document.activeElement !== inp) inp.value = p[inp.dataset.field] || "";
+    });
+    $("delPanel").hidden = !canEdit();
+    metaFor = p.id;
+  }
+
+  function renderEmpty() {
+    const e = $("empty"), p = cur();
+    $("canvas").hidden = !p;
+    e.hidden = !!p;
+    if (p) return;
+    if (S.mode === "loading") { e.innerHTML = "<h3>Chargement du corpus…</h3>"; return; }
+    const canAdd = S.mode === "local" || S.mode === "fichier" || (assets && S.canWrite);
+    e.innerHTML = `<h3>Aucun panneau dans le corpus</h3><p>Ajoutez la photo d’un panneau d’avertissement, puis tracez ses zones et attribuez à chacune sa fonction : alerter, prévenir, informer…</p>${canAdd ? `<label class="btn btn-primary" for="fileInput">+ Ajouter un panneau</label>` : ""}`;
+  }
+
+  let lastSrc = "";
+  function renderStage() {
+    renderEmpty();
+    const p = cur(); if (!p) return;
+    const W = p.imageW || 1000, H = p.imageH || 1400;
+    const canvas = $("canvas"), svg = $("svg"), img = $("panelImg");
+    canvas.style.setProperty("--ar", (W / H).toFixed(5));
+    canvas.classList.toggle("readonly", !canEdit());
+    const src = imgSrc(p);
+    if (src !== lastSrc) { img.src = src; lastSrc = src; }
+    img.hidden = S.view === "carte" || !src;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const k = W / (svg.clientWidth || W);
+    const carte = S.view === "carte" || !src;
+    const g = gridOf(p), gap = 0;
+    let h = `<defs>${hatchDef("hatch-main", 9 * k, 2.5 * k)}</defs>`;
+    if (carte) h += `<rect width="${W}" height="${H}" style="fill:url(#hatch-main)"/>`;
+    if (g) h += carte
+      ? gridLines(g, W, H, "stroke:var(--ink);stroke-opacity:.12", 1 * k)
+      : gridLines(g, W, H, "stroke:#0B1A19;stroke-opacity:.32", 1 * k) ;
+    const zs = zonesOf(p);
+    zs.forEach((z, i) => {
+      const c = catOf(z.cat), sel = z.id === S.sel;
+      const x = z.x * W + gap, y = z.y * H + gap, w = Math.max(1, z.w * W - 2 * gap), hh = Math.max(1, z.h * H - 2 * gap);
+      const fillOp = carte ? 1 : S.view === "image" ? 0 : S.opacity;
+      const stroke = carte ? "var(--ink)" : c.color;
+      h += `<g data-zid="${esc(z.id)}">`;
+      h += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${c.color}" fill-opacity="${fillOp}" style="stroke:${stroke}" stroke-width="${(sel ? 3 : carte ? 1 : 2) * k}" ${sel ? `stroke-dasharray="${6 * k} ${4 * k}"` : ""}/>`;
+      const lf = FORME[z.forme] ? ` · ${FORME[z.forme].lettre}` : "";
+      const label = `${i + 1} · ${c.label}${lf}`;
+      const fs = 12 * k, tw = (label.length * 6.6 + 12) * k, th = 18 * k;
+      if (w > 34 * k && hh > 20 * k) {
+        if (S.view === "carte") {
+          // comme sur la planche PDF : le nom de la fonction en petit, en haut à gauche du bloc
+          const lab = w > ((c.label.length + lf.length) * 7 + 14) * k ? c.label + lf : String(c.n);
+          h += `<text x="${x + 7 * k}" y="${y + 6 * k}" dominant-baseline="hanging" font-family="Vevey Positive, Helvetica Neue, Arial, sans-serif" font-size="${Math.min(13 * k, hh * 0.5)}" fill="${c.ink}">${esc(lab)}</text>`;
+        } else {
+          const lw = w > tw ? tw : 22 * k;
+          h += `<rect x="${x}" y="${y}" width="${lw}" height="${th}" fill="${c.color}"/>`;
+          h += `<text x="${x + 6 * k}" y="${y + th / 2}" dominant-baseline="central" font-family="Vevey Positive, Helvetica Neue, Arial, sans-serif" font-size="${fs}" fill="${c.ink}">${esc(w > tw ? label : String(i + 1))}</text>`;
+        }
+      }
+      h += `</g>`;
+      if (sel && canEdit()) {
+        const hs = 11 * k;
+        [["nw", x, y], ["ne", x + w, y], ["sw", x, y + hh], ["se", x + w, y + hh]].forEach(([n, hx, hy]) => {
+          h += `<rect data-handle="${n}" x="${hx - hs / 2}" y="${hy - hs / 2}" width="${hs}" height="${hs}" style="fill:var(--surface)" stroke="${c.color}" stroke-width="${2 * k}"/>`;
+        });
+      }
+    });
+    if (carte) h += `<rect width="${W}" height="${H}" fill="none" style="stroke:var(--ink)" stroke-width="${1.5 * k}" pointer-events="none"/>`;
+    svg.innerHTML = h;
+    $("opacityWrap").hidden = S.view !== "overlay";
+    const gs = $("gridSel");
+    gs.value = String(g ? g.cols : 0); gs.disabled = !canEdit();
+    $("snapAll").hidden = !g || !canEdit() || !zs.length || zs.every((z) => isSnapped(z, g));
+    $("toolHint").hidden = !canEdit(); $("toolHint").textContent = (g ? `Grille de ${g.cols} × ${g.rows} carrés : les zones s’y calent. ` : "") + "Glissez sur le panneau pour tracer une zone. Touches 1 à 0 : changer de fonction. Suppr : effacer.";
+    document.querySelectorAll("#viewSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === S.view)));
+  }
+
+  function renderPalette() {
+    $("palette").innerHTML = CATS.map((c) => `<button type="button" class="cat-btn" data-cat="${c.id}" aria-pressed="${c.id === S.activeCat}"><span class="sw" style="background:${c.color}"></span><span>${c.label}</span><span class="kbd">${CAT[c.id].key}</span></button>`).join("");
+    const c = CAT[S.activeCat];
+    $("catDef").innerHTML = `<strong>${c.label}.</strong> ${esc(c.def)}`;
+    $("formeSeg").innerHTML = FORMES.map((f) => `<button type="button" data-forme="${f.id}" aria-pressed="${f.id === S.activeForme}"><span class="sw sw-${f.id}"></span>${f.label} <span class="kbd">${f.lettre}</span></button>`).join("");
+  }
+
+  function renderEditor() {
+    const ed = $("zoneEditor"), p = cur();
+    const zs = zonesOf(p), i = zs.findIndex((z) => z.id === S.sel), z = zs[i];
+    if (!z) { ed.hidden = true; return; }
+    ed.hidden = false;
+    const c = catOf(z.cat), ro = canEdit() ? "" : "disabled", g = gridOf(p);
+    const size = g && isSnapped(z, g) ? `${Math.round(z.w / g.cw)} × ${Math.round(z.h / g.ch)} carrés` : `${pct(zoneArea(z))} du panneau`;
+    ed.innerHTML = `
+      <div class="sec-head"><h2>Zone sélectionnée</h2><span class="zone-num">${size}</span></div>
+      <div class="zone-head"><span class="sw" style="background:${c.color}"></span>Zone ${i + 1} · ${c.label}</div>
+      <p class="hint">Cliquez une fonction ci-dessus pour la réattribuer.</p>
+      <div class="field"><label>Forme</label>
+        <div class="seg forme-seg" role="group" aria-label="Forme de la zone">${FORMES.map((f) => `<button type="button" data-zforme="${f.id}" aria-pressed="${z.forme === f.id}" ${ro}><span class="sw sw-${f.id}"></span>${f.label}</button>`).join("")}</div>
+      </div>
+      <div class="field"><label>Poids visuel</label>
+        <div class="seg" role="group" aria-label="Poids visuel">${[1, 2, 3].map((n) => `<button type="button" data-poids="${n}" aria-pressed="${(z.poids || 2) === n}" ${ro}>${POIDS[n].label} ×${String(POIDS[n].w).replace(".", ",")}</button>`).join("")}</div>
+      </div>
+      <div class="field"><label for="zoneNote">Note de codage</label><textarea id="zoneNote" placeholder="Pourquoi cette fonction ? Cas ambigu ?" ${ro}>${esc(z.note || "")}</textarea></div>
+      ${canEdit() ? `<div class="btn-row">
+        <button class="btn" type="button" data-act="front">Premier plan</button>
+        <button class="btn" type="button" data-act="back">Arrière-plan</button>
+        <button class="btn btn-danger" type="button" data-act="del">Supprimer</button>
+      </div>` : ""}`;
+  }
+
+  function measureHint() {
+    const base = S.measure === "pondere"
+      ? "Chaque zone compte pour sa surface multipliée par son poids visuel (faible ×0,5, moyen ×1, fort ×2). Le fond non codé compte comme faible."
+      : "Part de la surface du panneau occupée par chaque fonction. Là où des zones se chevauchent, la zone au premier plan l’emporte.";
+    return base + (S.rel ? " Le fond non codé est exclu : les parts sont rapportées à la surface codée." : "");
+  }
+
+  // Textures des formes, à placer dans les <defs> d'un SVG (préfixe = identifiants uniques)
+  function formeDefs(px, s = 4) {
+    return `<pattern id="${px}-texte" width="${s}" height="${s * 0.75}" patternUnits="userSpaceOnUse"><rect width="${s}" height="${s * 0.75}" style="fill:var(--hatch-bg)"/><rect width="${s}" height="1" style="fill:var(--ink)"/></pattern>`
+      + `<pattern id="${px}-picto" width="${s}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${s}" height="${s}" style="fill:var(--hatch-bg)"/><rect width="1" height="${s}" style="fill:var(--ink)"/></pattern>`
+      + hatchDef(`${px}-nc`, s + 1, 1.8);
+  }
+  const fillFonction = (s, px) => (s.id === "noncode" ? `url(#${px}-nc)` : CAT[s.id].color);
+  const fillForme = (s, px) => ({ texte: `url(#${px}-texte)`, image: "var(--ink)", picto: `url(#${px}-picto)`, sansforme: "var(--hatch-bg)", noncode: `url(#${px}-nc)` }[s.id]);
+
+  // Camembert à filets noirs (réf. Public Spaces NY) : départ à midi, sens horaire, ordre fixe.
+  function pieGen(list, { px, fill, label, cls, defs, size = 250 }) {
+    const R = 100, cx = 125, cy = 125;
+    let h = `<svg viewBox="0 0 250 250" width="${size}" role="img"><defs>${defs}</defs>`;
+    if (!list.length) return h + `<circle cx="${cx}" cy="${cy}" r="${R}" style="fill:url(#${px}-nc);stroke:var(--ink)" stroke-width="1"/></svg>`;
+    let a0 = -Math.PI / 2, labels = "";
+    list.forEach((s) => {
+      const a1 = a0 + s.share * 2 * Math.PI, f = fill(s, px);
+      if (s.share > 0.9999) h += `<circle cx="${cx}" cy="${cy}" r="${R}" style="fill:${f};stroke:var(--ink)" stroke-width="1"/>`;
+      else {
+        const P = (a) => `${(cx + R * Math.cos(a)).toFixed(2)},${(cy + R * Math.sin(a)).toFixed(2)}`;
+        h += `<path d="M${cx},${cy} L${P(a0)} A${R},${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${P(a1)} Z" style="fill:${f};stroke:var(--ink)" stroke-width="1" stroke-linejoin="round"/>`;
+      }
+      const lab = label(s);
+      if (lab) {
+        const am = (a0 + a1) / 2, inside = s.share >= 0.07, r = inside ? R * 0.64 : R + 15;
+        const cs = Math.cos(am), sn = Math.sin(am);
+        if (!inside) labels += `<line x1="${(cx + R * cs).toFixed(1)}" y1="${(cy + R * sn).toFixed(1)}" x2="${(cx + (R + 7) * cs).toFixed(1)}" y2="${(cy + (R + 7) * sn).toFixed(1)}" style="stroke:var(--ink)" stroke-width="1"/>`;
+        labels += `<text class="${inside ? cls : "lab-out"}" x="${(cx + r * cs).toFixed(1)}" y="${(cy + r * sn).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${inside ? 16 : 13}">${lab}</text>`;
+      }
+      a0 = a1;
+    });
+    return h + labels + "</svg>";
+  }
+  const pieSVG = (list) => pieGen(list, { px: "pf", fill: fillFonction, label: (s) => (s.id === "noncode" ? "" : CAT[s.id].n), cls: "lab-in", defs: formeDefs("pf") });
+  const pieForme = (list, px, size) => pieGen(list, { px, size, fill: fillForme, label: (s) => (FORME[s.id] ? FORME[s.id].lettre : ""), cls: "lab-forme", defs: formeDefs(px) });
+
+  function renderShares() {
+    const p = cur();
+    document.querySelectorAll(".measureSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.measure === S.measure)));
+    document.querySelectorAll(".relCheck").forEach((c) => (c.checked = S.rel));
+    $("measureHint").textContent = measureHint();
+    if (!p) { ["constat", "pie", "shares", "constatForme", "pieForme", "sharesForme"].forEach((id) => ($(id).innerHTML = "")); $("zoneCount").textContent = $("formeCount").textContent = ""; return; }
+    const n = zonesOf(p).length;
+    $("zoneCount").textContent = `${n} zone${n > 1 ? "s" : ""}`;
+    const list = shares(p);
+    const top = list.filter((s) => s.id !== "noncode").sort((a, b) => b.share - a.share)[0];
+    $("constat").innerHTML = top
+      ? `<mark style="background:${CAT[top.id].color}">${pct(top.share, 0)}</mark> ${S.rel ? "de la surface codée" : "de ce panneau"} ${CAT[top.id].phrase}.`
+      : "Tracez une première zone pour voir les proportions.";
+    $("pie").innerHTML = pieSVG(list);
+    const cc = cellCounts(p);
+    $("shares").innerHTML = list.map((s) => {
+      const nc = s.id === "noncode", c = nc ? null : CAT[s.id];
+      const cells = cc && cc.acc[s.id] ? `<em class="cells" title="carrés de la grille">${cc.acc[s.id]}&#8239;▢</em>` : "";
+      return `<li><span class="n">${nc ? "" : c.n}</span><span class="sw ${nc ? "sw-nc" : ""}" style="${nc ? "" : `background:${c.color}`}"></span><span>${nc ? NONCODE.label : c.label}${cells}</span><span class="pct">${pct(s.share)}</span></li>`;
+    }).join("");
+
+    // Deuxième camembert : texte / image / pictogramme
+    const zs = zonesOf(p), faites = zs.filter((z) => FORME[z.forme]).length;
+    $("formeCount").textContent = zs.length ? `${faites} / ${zs.length} zone${zs.length > 1 ? "s" : ""} renseignée${faites > 1 ? "s" : ""}` : "";
+    const lf = shares(p, S.measure, S.rel, "forme");
+    const topF = lf.filter((s) => FORME[s.id]).sort((a, b) => b.share - a.share)[0];
+    $("constatForme").innerHTML = topF
+      ? `<mark class="forme">${pct(topF.share, 0)}</mark> ${S.rel ? "de la surface codée" : "de ce panneau"} ${FORME[topF.id].phrase}.`
+      : (zs.length ? "Indiquez la forme de chaque zone : texte, image ou pictogramme (touches T, I, P)." : "");
+    $("pieForme").innerHTML = pieForme(lf, "pff");
+    $("sharesForme").innerHTML = lf.map((s) => {
+      const f = FORME[s.id], lab = f ? f.label : s.id === "noncode" ? NONCODE.label : SANSFORME.label;
+      const sw = f ? `sw-${s.id}` : s.id === "noncode" ? "sw-nc" : "sw-sans";
+      return `<li><span class="n">${f ? f.lettre : ""}</span><span class="sw ${sw}"></span><span>${lab}</span><span class="pct">${pct(s.share)}</span></li>`;
+    }).join("");
+  }
+
+  // Une carte des fonctions dessinée dans un SVG commun (blocs bordés de noir, fond non codé en points).
+  function mapAt(p, x, y, w, h, pat) {
+    const f = (v) => v.toFixed(2);
+    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="url(#${pat})"/>`;
+    zonesOf(p).forEach((z) => {
+      s += `<rect x="${(x + z.x * w).toFixed(2)}" y="${(y + z.y * h).toFixed(2)}" width="${(z.w * w).toFixed(2)}" height="${(z.h * h).toFixed(2)}" fill="${catOf(z.cat).color}" style="stroke:var(--ink)" stroke-width=".6"/>`;
+    });
+    return s + `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="none" style="stroke:var(--ink)" stroke-width="1"/>`;
+  }
+
+  function renderCompare() {
+    const list = orderedPanels();
+    $("legend").innerHTML = CATS.map((c) => `<span><b>${CAT[c.id].n}</b><i class="sw" style="background:${c.color}"></i>${c.label}</span>`).join("") + `<span><i class="sw sw-nc"></i>${NONCODE.label}</span>`;
+    if (!list.length) {
+      $("cards").innerHTML = `<p class="hint">Le corpus est vide. Ajoutez des panneaux dans l’onglet Annoter.</p>`;
+      ["mekko", "numList", "constatCorpus", "matrix", "piesForme"].forEach((id) => ($(id).innerHTML = ""));
+      return;
+    }
+    const all = list.map((p) => ({ p, sh: shares(p) }));
+    const moy = CATS.map((c) => ({ c, v: all.reduce((s, { sh }) => s + ((sh.find((x) => x.id === c.id) || {}).share || 0), 0) / all.length })).sort((a, b) => b.v - a.v)[0];
+    $("constatCorpus").innerHTML = moy && moy.v > 0
+      ? `En moyenne, <mark style="background:${moy.c.color}">${pct(moy.v, 0)}</mark> ${S.rel ? "de la surface codée" : "de la surface"} des panneaux ${moy.c.phrase}.`
+      : "";
+
+    // 1. Planche du PDF : cartes alignées sur une ligne de base, photos dessous.
+    //    Chaque panneau est mis à la même surface, pour comparer les proportions à vue.
+    const FW = 1000, GX = 22, HMAX = 230, PER = 7, GAP_Y = 12, LAB = 22;
+    const rows = [];
+    for (let r = 0; r < all.length; r += PER) rows.push(all.slice(r, r + PER).map((o, j) => ({ ...o, idx: r + j, ar: (o.p.imageW || 1000) / (o.p.imageH || 1400) })));
+    let sq = Infinity;
+    rows.forEach((row) => {
+      const sumR = row.reduce((s, o) => s + Math.sqrt(o.ar), 0);
+      sq = Math.min(sq, (FW - GX * (row.length - 1)) / sumR, ...row.map((o) => HMAX * Math.sqrt(o.ar)));
+    });
+    let body = "", y0 = 0;
+    rows.forEach((row) => {
+      row.forEach((o) => { o.w = sq * Math.sqrt(o.ar); o.h = sq / Math.sqrt(o.ar); });
+      const hm = Math.max(...row.map((o) => o.h));
+      let x = 0;
+      row.forEach((o) => {
+        const src = imgSrc(o.p), base = y0 + hm;
+        body += `<g class="fig-item" data-open="${esc(o.p.id)}"><title>${esc(o.p.nom || "Sans titre")}</title>`;
+        body += mapAt(o.p, x, base - o.h, o.w, o.h, "hatch-fig");
+        if (src) body += `<image href="${esc(src)}" x="${x.toFixed(2)}" y="${(base + GAP_Y).toFixed(2)}" width="${o.w.toFixed(2)}" height="${o.h.toFixed(2)}" preserveAspectRatio="none"/>`;
+        body += `<text class="fig-n" x="${x.toFixed(2)}" y="${(base + GAP_Y + o.h + 16).toFixed(2)}">${o.idx + 1}</text></g>`;
+        x += o.w + GX;
+      });
+      y0 += 2 * hm + GAP_Y + LAB + 26;
+    });
+    $("cards").innerHTML = `<figcaption class="fig-titre">Carte des fonctions de chaque panneau, à surface égale — et la photo du panneau</figcaption>
+      <svg viewBox="0 -2 ${FW} ${(y0 - 22).toFixed(1)}" role="img" aria-label="Cartes des fonctions et photos du corpus"><defs>${hatchDef("hatch-fig", 5, 1.8)}</defs>${body}</svg>`;
+
+    // 2. Légende numérotée des panneaux
+    $("numList").innerHTML = all.map(({ p }, i) => `<li><button type="button" data-open="${esc(p.id)}"><span class="n">${i + 1}</span><span class="nom">${esc(p.nom || "Sans titre")}</span>${[p.lieu, p.support, p.annee].some(Boolean) ? `<span class="m">${esc([p.lieu, p.support, p.annee].filter(Boolean).join(" · "))}</span>` : ""}</button></li>`).join("");
+
+    // 3. Colonnes empilées (réf. page japonaise) : une colonne par panneau, les parts dans l'ordre des fonctions.
+    const MW = 1000, MH = 380, TOP = 22, GC = 3, cw = (MW - GC * (all.length - 1)) / all.length;
+    let m = "";
+    all.forEach(({ p, sh }, i) => {
+      const x = i * (cw + GC); let y = TOP;
+      m += `<g class="fig-item" data-open="${esc(p.id)}"><title>${esc(p.nom || "Sans titre")}</title><text class="fig-n" x="${x.toFixed(2)}" y="14">${i + 1}</text>`;
+      sh.forEach((s) => {
+        const hh = s.share * MH, nc = s.id === "noncode";
+        m += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${cw.toFixed(2)}" height="${hh.toFixed(2)}" fill="${nc ? "url(#hatch-mk)" : CAT[s.id].color}" style="stroke:var(--stage)" stroke-width="1.5"/>`;
+        if (hh >= 17 && cw >= 24) m += `<text class="fig-v" x="${(x + 5).toFixed(2)}" y="${(y + 5).toFixed(2)}" dominant-baseline="hanging"${nc ? ` style="fill:var(--ink)"` : ""}>${Math.round(s.share * 100)}</text>`;
+        y += hh;
+      });
+      m += `</g>`;
+    });
+    $("mekko").innerHTML = `<figcaption class="fig-titre">Part de chaque fonction, panneau par panneau (%)</figcaption>
+      <svg viewBox="0 0 ${MW} ${MH + TOP + 2}" role="img" aria-label="Colonnes des proportions par panneau"><defs>${hatchDef("hatch-mk", 5, 1.8)}</defs>${m}</svg>`;
+
+    // 4. Texte, image, pictogramme : un camembert par panneau (réf. page japonaise, rangée de camemberts)
+    const formes = list.map((p) => shares(p, S.measure, S.rel, "forme"));
+    const moyF = FORMES.map((f) => ({ f, v: formes.reduce((s, l) => s + ((l.find((x) => x.id === f.id) || {}).share || 0), 0) / formes.length })).sort((a, b) => b.v - a.v)[0];
+    $("piesForme").innerHTML = `<figcaption class="fig-titre">Texte, image et pictogrammes, panneau par panneau${moyF && moyF.v > 0 ? ` — en moyenne, ${pct(moyF.v, 0)} de la surface ${moyF.f.phrase}` : ""}</figcaption>
+      <div class="fig-legende">${FORMES.map((f) => `<span><b>${f.lettre}</b><i class="sw sw-${f.id}"></i>${f.label}</span>`).join("")}<span><i class="sw sw-sans"></i>${SANSFORME.label}</span><span><i class="sw sw-nc"></i>${NONCODE.label}</span></div>
+      <div class="pies">${list.map((p, i) => `<button type="button" class="pie-item" data-open="${esc(p.id)}" title="${esc(p.nom || "Sans titre")}"><span class="fig-n">${i + 1}</span>${pieForme(formes[i], "pfc" + i)}</button>`).join("")}</div>`;
+
+    const used = [...CATS.map((c) => c.id), "noncode"].filter((id) => all.some(({ sh }) => sh.some((s) => s.id === id)));
+    $("matrix").innerHTML = `<thead><tr><th>Panneau</th>${used.map((id) => id === "noncode" ? `<th><span class="sw sw-nc"></span>${NONCODE.label}</th>` : `<th>${CAT[id].n} <span class="sw" style="background:${CAT[id].color}"></span>${CAT[id].label}</th>`).join("")}</tr></thead>
+      <tbody>${all.map(({ p, sh }, i) => `<tr><td>${i + 1}  ${esc(p.nom || "Sans titre")}</td>${used.map((id) => { const s = sh.find((x) => x.id === id); return `<td class="num ${s ? "" : "zero"}">${s ? pct(s.share) : "0"}</td>`; }).join("")}</tr>`).join("")}</tbody>`;
+    $("expShares").disabled = $("expZones").disabled = false;
+  }
+
+  function renderRoute() {
+    $("view-annoter").hidden = S.route !== "annoter";
+    $("view-comparer").hidden = S.route !== "comparer";
+    $("tab-annoter").setAttribute("aria-current", S.route === "annoter" ? "page" : "false");
+    $("tab-comparer").setAttribute("aria-current", S.route === "comparer" ? "page" : "false");
+  }
+
+  function renderAll() {
+    renderRoute(); renderStatus(); renderList(); renderMeta(); renderPalette();
+    if (S.route === "annoter") { renderStage(); renderEditor(); renderShares(); }
+    else { renderShares(); renderCompare(); }
+  }
+  let raf = 0;
+  function renderLive() {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; renderStage(); renderShares(); renderEditor(); });
+  }
+
+  // ---------- Tracé des zones ----------
+  const svg = $("svg");
+  let drag = null;
+  function toNorm(e) {
+    const r = svg.getBoundingClientRect();
+    return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+  }
+  svg.addEventListener("pointerdown", (e) => {
+    const p = cur(); if (!p || !canEdit() || e.button > 0) return;
+    if (!Array.isArray(p.zones)) p.zones = [];
+    const pt = toNorm(e);
+    const hd = e.target.getAttribute && e.target.getAttribute("data-handle");
+    const g = e.target.closest && e.target.closest("[data-zid]");
+    dirty.add(p.id);
+    if (hd) {
+      const z = p.zones.find((z) => z.id === S.sel); if (!z) return;
+      drag = { type: "resize", z, hd };
+    } else if (g) {
+      const z = p.zones.find((z) => z.id === g.dataset.zid); if (!z) return;
+      S.sel = z.id; drag = { type: "move", z, dx: pt.x - z.x, dy: pt.y - z.y };
+    } else {
+      drag = { type: "new", z: { id: uid(), x: pt.x, y: pt.y, w: 0, h: 0, cat: S.activeCat, forme: S.activeForme, poids: 2, note: "" }, x0: pt.x, y0: pt.y, added: false };
+    }
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    renderLive();
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const p = cur(); const raw = toNorm(e); const z = drag.z; const g = gridOf(p);
+    const sx = (v) => (g ? snapTo(v, g.cw) : v), sy = (v) => (g ? snapTo(v, g.ch) : v);
+    const minW = g ? g.cw : 0.005, minH = g ? g.ch : 0.005;
+    if (drag.type === "new") {
+      const l = sx(Math.min(raw.x, drag.x0)), r = sx(Math.max(raw.x, drag.x0));
+      const t = sy(Math.min(raw.y, drag.y0)), b = sy(Math.max(raw.y, drag.y0));
+      z.x = l; z.y = t; z.w = r - l; z.h = b - t;
+      const big = g ? z.w > minW / 2 && z.h > minH / 2 : z.w > 0.008 && z.h > 0.008;
+      if (!drag.added && big) { p.zones.push(z); drag.added = true; S.sel = z.id; }
+    } else if (drag.type === "move") {
+      z.x = clamp(sx(raw.x - drag.dx), 0, 1 - z.w); z.y = clamp(sy(raw.y - drag.dy), 0, 1 - z.h);
+    } else {
+      const pt = { x: sx(raw.x), y: sy(raw.y) };
+      let l = z.x, r = z.x + z.w, t = z.y, b = z.y + z.h;
+      if (drag.hd.includes("w")) l = pt.x; if (drag.hd.includes("e")) r = pt.x;
+      if (drag.hd.includes("n")) t = pt.y; if (drag.hd.includes("s")) b = pt.y;
+      z.x = Math.min(l, r); z.y = Math.min(t, b); z.w = Math.max(minW, Math.abs(r - l)); z.h = Math.max(minH, Math.abs(b - t));
+      if (z.x + z.w > 1) z.x = Math.max(0, 1 - z.w); if (z.y + z.h > 1) z.y = Math.max(0, 1 - z.h);
+      if (l > r) drag.hd = drag.hd.replace("w", "E").replace("e", "w").replace("E", "e");
+      if (t > b) drag.hd = drag.hd.replace("n", "S").replace("s", "n").replace("S", "s");
+    }
+    renderLive();
+  });
+  function endDrag() {
+    if (!drag) return;
+    const p = cur();
+    if (drag.type === "new" && !drag.added) { S.sel = null; dirty.delete(p.id); }
+    else scheduleSave(p.id);
+    drag = null;
+    renderAll();
+  }
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  function setCat(id) {
+    S.activeCat = id; writePrefs();
+    const p = cur(), z = zonesOf(p).find((z) => z.id === S.sel);
+    if (z && canEdit()) { z.cat = id; scheduleSave(p.id); }
+    renderAll();
+  }
+  function setForme(id) {
+    S.activeForme = id; writePrefs();
+    const p = cur(), z = zonesOf(p).find((z) => z.id === S.sel);
+    if (z && canEdit()) { z.forme = id; scheduleSave(p.id); }
+    renderAll();
+  }
+  function deleteSel() {
+    const p = cur(); if (!p || !S.sel || !canEdit()) return;
+    p.zones = zonesOf(p).filter((z) => z.id !== S.sel); S.sel = null;
+    scheduleSave(p.id); renderAll();
+  }
+
+  // ---------- Événements ----------
+  $("palette").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) setCat(b.dataset.cat); });
+  $("formeSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-forme]"); if (b) setForme(b.dataset.forme); });
+  $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; S.view = b.dataset.view; writePrefs(); renderStage(); });
+  $("opacity").addEventListener("input", (e) => { S.opacity = e.target.value / 100; writePrefs(); renderLive(); });
+  $("gridSel").addEventListener("change", (e) => {
+    const p = cur(); if (!p || !canEdit()) return;
+    p.grille = Number(e.target.value) || 0; scheduleSave(p.id); renderAll();
+  });
+  $("snapAll").addEventListener("click", () => {
+    const p = cur(), g = gridOf(p); if (!p || !g || !canEdit()) return;
+    zonesOf(p).forEach((z) => snapZone(z, g)); scheduleSave(p.id); renderAll();
+    toast("Les zones sont calées sur la grille. Vérifiez les petites zones : elles font au moins un carré.");
+  });
+  document.querySelectorAll(".measureSeg").forEach((seg) => seg.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-measure]"); if (!b) return; S.measure = b.dataset.measure; writePrefs(); renderAll();
+  }));
+  document.querySelectorAll(".relCheck").forEach((c) => c.addEventListener("change", (e) => { S.rel = e.target.checked; writePrefs(); renderAll(); }));
+
+  $("panelList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pid]"); if (!b) return;
+    S.curId = b.dataset.pid; S.sel = null; delArmed = false; writePrefs(); renderAll(); renderMeta(true);
+  });
+  $("meta").addEventListener("input", (e) => {
+    const f = e.target.dataset.field, p = cur(); if (!f || !p || !canEdit()) return;
+    p[f] = e.target.value.slice(0, 200); scheduleSave(p.id); renderList();
+  });
+
+  $("zoneEditor").addEventListener("click", (e) => {
+    const p = cur(); if (!p || !canEdit()) return;
+    const zs = zonesOf(p), i = zs.findIndex((z) => z.id === S.sel); if (i < 0) return;
+    const fb = e.target.closest("[data-zforme]");
+    if (fb) { zs[i].forme = fb.dataset.zforme; S.activeForme = zs[i].forme; writePrefs(); scheduleSave(p.id); renderAll(); return; }
+    const pb = e.target.closest("[data-poids]");
+    if (pb) { zs[i].poids = Number(pb.dataset.poids); scheduleSave(p.id); renderAll(); return; }
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "del") deleteSel();
+    if (act === "front") { const [z] = zs.splice(i, 1); zs.push(z); scheduleSave(p.id); renderAll(); }
+    if (act === "back") { const [z] = zs.splice(i, 1); zs.unshift(z); scheduleSave(p.id); renderAll(); }
+  });
+  $("zoneEditor").addEventListener("input", (e) => {
+    if (e.target.id !== "zoneNote") return;
+    const p = cur(), z = zonesOf(p).find((z) => z.id === S.sel); if (!z || !canEdit()) return;
+    z.note = e.target.value.slice(0, 1000); scheduleSave(p.id);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (S.route !== "annoter") return;
+    const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && S.sel) { e.preventDefault(); deleteSel(); }
+    else if (e.key === "Escape") { S.sel = null; renderAll(); }
+    else if (/^[0-9]$/.test(e.key)) { const c = CATS.find((c) => CAT[c.id].key === e.key); if (c) setCat(c.id); }
+    else { const f = FORMES.find((f) => f.lettre === e.key.toUpperCase()); if (f) setForme(f.id); }
+  });
+
+  let delArmed = false, delTimer;
+  $("delPanel").addEventListener("click", async () => {
+    const p = cur(); if (!p || !canEdit()) return;
+    const b = $("delPanel");
+    if (!delArmed) {
+      delArmed = true; b.classList.add("confirm"); b.textContent = "Confirmer : supprimer le panneau et ses zones";
+      clearTimeout(delTimer); delTimer = setTimeout(() => { delArmed = false; b.classList.remove("confirm"); b.textContent = "Supprimer ce panneau"; }, 4000);
+      return;
+    }
+    delArmed = false; b.classList.remove("confirm"); b.textContent = "Supprimer ce panneau";
+    const id = p.id, image = p.image;
+    clearTimeout(timers[id]); dirty.delete(id);
+    S.panels.delete(id); S.curId = orderedPanels()[0]?.id || null; S.sel = null;
+    renderAll(); renderMeta(true);
+    if (S.mode === "fichier") {
+      try {
+        const r = await fetch("/api/panneaux/" + encodeURIComponent(id), { method: "DELETE" });
+        if (!r.ok) throw new Error(String(r.status));
+        toast("Panneau déplacé dans « donnees/corbeille ».");
+      } catch (e) { toast("La suppression a échoué. Rechargez la page et réessayez."); }
+      return;
+    }
+    if (S.mode === "cloud") {
+      try {
+        await db.collection("panneaux").doc(id).delete();
+        if (assets && image) await assets.delete(image).catch(() => {});
+        toast("Panneau supprimé.");
+      } catch (e) { toast("La suppression a échoué. Rechargez la page et réessayez."); }
+    } else { persistLocal(); toast("Panneau supprimé."); }
+  });
+
+  // Import d'une photo
+  function imgDims(blob) {
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(blob), im = new Image();
+      im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight, im, u }); };
+      im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("image")); };
+      im.src = u;
+    });
+  }
+  function downscaleDataURL(im, max = 1600) {
+    const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85);
+  }
+  async function importFile(f) {
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { toast("Format non pris en charge. Utilisez une image JPEG, PNG, WebP ou GIF (convertissez les photos HEIC en JPEG)."); return; }
+    let d;
+    try { d = await imgDims(f); } catch (e) { toast("Cette image ne s’ouvre pas. Essayez de l’exporter à nouveau en JPEG."); return; }
+    const base = { nom: (f.name || "Panneau").replace(/\.[^.]+$/, "").slice(0, 120), lieu: "", support: "", annee: "", imageW: d.w, imageH: d.h, grille: GRID_DEFAULT, zones: [], cree: new Date().toISOString() };
+    if (S.mode === "cloud") {
+      if (!assets || !S.canWrite) { toast("Vous ne pouvez pas ajouter de panneau dans ce corpus."); return; }
+      $("status").textContent = "Envoi de l’image…";
+      try {
+        const r = await assets.upload(f);
+        base.image = r.id;
+        const ref = db.collection("panneaux").doc();
+        base.id = ref.id; S.panels.set(ref.id, base); dirty.add(ref.id);
+        S.curId = ref.id; S.sel = null; renderAll(); renderMeta(true);
+        await ref.set(bodyOf(base)); dirty.delete(ref.id);
+      } catch (e) {
+        const msg = { too_large: "L’image dépasse 20 Mo : réduisez-la avant de l’ajouter.", unsupported_type: "Ce format d’image n’est pas accepté.", quota_or_state: "L’espace de stockage de l’outil est plein.", rate_limited: "Trop d’envois d’affilée : attendez un instant." }[e && e.code];
+        toast(msg || "L’ajout a échoué. Réessayez dans un instant.");
+      }
+      URL.revokeObjectURL(d.u); renderAll(); return;
+    }
+    if (S.mode === "fichier") {
+      base.id = uid();
+      $("status").textContent = "Copie de l’image dans le dossier…";
+      try {
+        const r = await fetch("/api/images?id=" + encodeURIComponent(base.id), { method: "POST", headers: { "Content-Type": f.type }, body: f });
+        if (!r.ok) throw new Error(String(r.status));
+        base.imageFile = (await r.json()).fichier;
+        S.panels.set(base.id, base); S.curId = base.id; S.sel = null; writePrefs();
+        renderAll(); renderMeta(true);
+        dirty.add(base.id); editRev[base.id] = 1; await flush(base.id);
+      } catch (e) { toast(String(e.message) === "413" ? "L’image est trop lourde (40 Mo au plus)." : "L’ajout a échoué. Le serveur du site tourne-t-il encore ?"); }
+      URL.revokeObjectURL(d.u); renderAll(); return;
+    }
+    base.id = uid(); base.imageData = downscaleDataURL(d.im); URL.revokeObjectURL(d.u);
+    S.panels.set(base.id, base); persistLocal();
+    S.curId = base.id; S.sel = null; writePrefs(); renderAll(); renderMeta(true);
+  }
+  $("fileInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; importFile(f); });
+  $("stage").addEventListener("dragover", (e) => { if (canEdit()) e.preventDefault(); });
+  $("stage").addEventListener("drop", (e) => { if (!canEdit()) return; e.preventDefault(); importFile(e.dataTransfer.files[0]); });
+
+  ["cards", "mekko", "numList", "piesForme"].forEach((id) => $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open]"); if (!b) return;
+    S.curId = b.dataset.open; S.sel = null; writePrefs(); location.hash = "annoter";
+  }));
+
+  // Exports CSV (séparateur ; et décimales à virgule, pour Excel en français)
+  const csvCell = (v) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const num = (v) => (v * 100).toFixed(2).replace(".", ",");
+  async function save(filename, rows) {
+    const data = "﻿" + rows.map((r) => r.map(csvCell).join(";")).join("\r\n");
+    if (!downloads) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "text/csv;charset=utf-8" }));
+      a.download = filename; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      return;
+    }
+    try { await downloads.save({ filename, data }); }
+    catch (e) {
+      if (e && e.code === "declined") return;
+      toast(e && e.code === "extension_not_enabled" ? "L’export CSV n’est pas disponible ici." : "L’export n’a pas pu être fait. Réessayez.");
+    }
+  }
+  $("expShares").addEventListener("click", () => {
+    const head = ["panneau", "lieu", "support", "date", "grille_colonnes", "nb_zones"];
+    CATS.forEach((c) => head.push(`${c.label} surface %`)); head.push("Non codé surface %");
+    CATS.forEach((c) => head.push(`${c.label} pondéré %`)); head.push("Non codé pondéré %");
+    FORMES.forEach((f) => head.push(`${f.label} surface %`)); head.push("Forme non renseignée surface %");
+    const rows = [head];
+    orderedPanels().forEach((p) => {
+      const a = shares(p, "surface", S.rel), b = shares(p, "pondere", S.rel), fo = shares(p, "surface", S.rel, "forme");
+      const get = (l, id) => num((l.find((s) => s.id === id) || { share: 0 }).share);
+      rows.push([p.nom, p.lieu, p.support, p.annee, gridOf(p) ? gridOf(p).cols : "", zonesOf(p).length,
+        ...CATS.map((c) => get(a, c.id)), get(a, "noncode"), ...CATS.map((c) => get(b, c.id)), get(b, "noncode"),
+        ...FORMES.map((f) => get(fo, f.id)), get(fo, "sansforme")]);
+    });
+    save(S.rel ? "proportions-panneaux-surface-codee.csv" : "proportions-panneaux.csv", rows);
+  });
+  $("expZones").addEventListener("click", () => {
+    const rows = [["panneau", "ordre", "fonction", "forme", "poids", "x %", "y %", "largeur %", "hauteur %", "surface brute %", "colonne", "ligne", "largeur carrés", "hauteur carrés", "note"]];
+    orderedPanels().forEach((p) => {
+      const g = gridOf(p);
+      zonesOf(p).forEach((z, i) => {
+        const gc = g && isSnapped(z, g) ? [Math.round(z.x / g.cw) + 1, Math.round(z.y / g.ch) + 1, Math.round(z.w / g.cw), Math.round(z.h / g.ch)] : ["", "", "", ""];
+        rows.push([p.nom, i + 1, catOf(z.cat).label, FORME[z.forme] ? FORME[z.forme].label : "", POIDS[z.poids || 2].label, num(z.x), num(z.y), num(z.w), num(z.h), num(zoneArea(z)), ...gc, z.note || ""]);
+      });
+    });
+    save("zones-panneaux.csv", rows);
+  });
+
+  // Navigation
+  function route() {
+    const h = location.hash.replace("#", "");
+    S.route = h === "comparer" ? "comparer" : "annoter";
+    renderAll(); renderMeta(true);
+  }
+  window.addEventListener("hashchange", route);
+  new ResizeObserver(() => { if (S.route === "annoter") renderLive(); }).observe($("canvas"));
+
+  // ---------- Démarrage ----------
+  readPrefs();
+  $("opacity").value = Math.round(S.opacity * 100);
+  route();
+
+  const use = (n) => (window.claude && typeof window.claude.use === "function") ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null);
+  (async () => {
+    [db, assets, downloads] = await Promise.all([use("db"), use("assets"), use("downloads")]);
+    if (!db) {
+      let arr = null;
+      try {
+        const r = await fetch("donnees/panneaux.json", { cache: "no-store" });
+        if (r.ok) arr = await r.json();
+      } catch (e) {}
+      if (Array.isArray(arr)) {
+        S.mode = "lecture"; S.loaded = true;
+        arr.forEach((p) => p && p.id && S.panels.set(p.id, p));
+        if (!S.panels.has(S.curId)) S.curId = orderedPanels()[0]?.id || null;
+        $("siteNav").hidden = false;
+        renderAll(); renderMeta(true); return;
+      }
+      S.mode = "local"; loadLocal();
+      if (!S.panels.has(S.curId)) S.curId = orderedPanels()[0]?.id || null;
+      renderAll(); renderMeta(true); return;
+    }
+    S.mode = "cloud"; renderAll();
+    const loadTimer = setTimeout(() => {
+      if (S.loaded) return;
+      const st = $("status"); st.dataset.tone = "warn"; st.textContent = "Le corpus ne répond pas encore. Il s’affichera dès que la connexion revient.";
+    }, 10000);
+    db.collection("panneaux").onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) { S.loaded = true; clearTimeout(loadTimer); }
+      const seen = new Set();
+      snap.docs.forEach((d) => {
+        seen.add(d.id);
+        if (dirty.has(d.id) || saving[d.id] || (drag && S.curId === d.id)) return;
+        const v = JSON.parse(JSON.stringify(d.data() || {})); v.id = d.id;
+        S.panels.set(d.id, v);
+      });
+      for (const id of [...S.panels.keys()]) if (!seen.has(id) && !dirty.has(id) && !saving[id]) S.panels.delete(id);
+      if (!S.panels.has(S.curId)) S.curId = orderedPanels()[0]?.id || null;
+      if (S.sel && !zonesOf(cur()).some((z) => z.id === S.sel)) S.sel = null;
+      if (!drag) renderAll();
+    }, (err) => {
+      clearTimeout(loadTimer);
+      const st = $("status"); st.dataset.tone = "warn"; st.textContent = "Le corpus n’est plus accessible. Rechargez la page.";
+    });
+  })();
+
+  window.analyseur = { importFile };
+})();
+</script>
+</body></html>

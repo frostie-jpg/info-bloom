@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prolifération médiatique</title>
+  <link rel="stylesheet" href="../commun/commun.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--fond); color: var(--encre); font: 15px/1.3 var(--typo); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+    :root { --trait: #12a0d8; }
+
+    .scene { padding: 8px var(--gouttiere) 0; }
+    #vis { display: block; width: 100%; height: auto; max-height: calc(100vh - 92px); margin: 0 auto; overflow: visible; }
+    #vis text { font-family: var(--typo); font-size: 14px; fill: var(--encre); }
+
+    /* liens : un trait fin, sous les images */
+    #vis .lien { stroke: var(--trait); stroke-width: 1; fill: none; transition: opacity .2s; }
+    #vis .vignette { cursor: zoom-in; transition: opacity .2s; }
+    #vis .centre { transition: opacity .2s; }
+    #vis .etiquette { opacity: 0; transition: opacity .15s; pointer-events: none; }
+
+    /* survol : une année ressort, le reste s'efface */
+    #vis.focus .lien:not(.actif), #vis.focus .vignette:not(.actif), #vis.focus .point:not(.actif) { opacity: .18; }
+    #vis .vignette.survol .etiquette { opacity: 1; }
+
+    .pied { display: flex; justify-content: space-between; align-items: baseline; gap: 4px var(--gouttiere); flex-wrap: wrap; padding: 10px var(--gouttiere) 16px; color: var(--gris); font-size: 14px; }
+    .pied button { color: var(--gris); }
+    .pied .actions { display: flex; gap: 1.2em; }
+    .pied button:hover { color: var(--encre); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+
+    /* agrandissement d'une image */
+    .loupe { position: fixed; inset: 0; background: rgba(255,255,255,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; cursor: zoom-out; z-index: 10; }
+    .loupe[hidden] { display: none; }
+    .loupe img { max-width: 100%; max-height: calc(100vh - 90px); display: block; }
+  </style>
+</head>
+<body>
+  <nav class="site-nav" aria-label="Site">
+    <a class="site-accueil" href="../"><span class="marque" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mémoire de master<span class="site-libelle-long">&nbsp;— Cyanobactéries</span></a>
+    <a href="../panneaux/">Analyse des panneaux</a>
+    <a href="../elements/">Éléments détourés</a>
+    <a href="./" aria-current="page">Prolifération médiatique</a>
+  </nav>
+
+  <main class="scene">
+    <svg id="vis" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Articles et représentations médiatiques des cyanobactéries, d'avril à octobre, de 2023 à 2026"></svg>
+  </main>
+
+  <footer class="pied">
+    <span>Articles et représentations médiatiques des cyanobactéries, avril–octobre 2023–2026. Au centre, la prolifération du milieu de l’été : un point par image, l’illustration se dessine à mesure que le corpus grandit.</span>
+    <span class="actions"><button id="rejouer" type="button">Rejouer</button><button id="exporter" type="button">Exporter en SVG</button></span>
+  </footer>
+
+  <div class="loupe" id="loupe" hidden><img alt=""><span></span></div>
+
+  <script src="donnees.js"></script>
+  <script>
+  /* ------------------------------------------------------------------ réglages */
+  const L = 1660, H = 1280;                       // format du dessin (comme le plan de travail Illustrator)
+  const MOIS = ["avril", "mai", "juin", "juillet", "août", "septembre", "octobre"];
+  const MOIS_NOM = ["Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre"];
+  const ANNEES = [2023, 2024, 2025, 2026];
+  const X0 = 250, X1 = 1480;                      // abscisse d'avril → d'octobre
+  const Y0 = 150, Y1 = 1010;                      // ordonnée de 2023 → 2026
+  const Y_MOIS = 1230, X_ANNEES = 108;            // position des libellés
+  const AIRE_IMAGE = 110 * 110;                   // toutes les images ont la même surface
+  const ECART = 6;                                // écart minimal entre deux images (px)
+  const DECALAGE = 40;                            // les images d'une année alternent au-dessus / au-dessous de sa ligne
+  const PREFERE_VERTICAL = 1.3;                   // >1 : on écarte les images plutôt en hauteur, pour qu'elles restent sur leur mois
+  const CENTRE_MOIS = 7;                          // le centre tramé : mi-juillet, le milieu de l'été…
+  const CENTRE_ANNEE = 2024.35;                   // …entre 2024 et 2025, au cœur du diagramme
+  const CENTRE_LARGEUR = 226;
+
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("vis");
+  svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
+
+  const xMois = m => X0 + (m - 4) * (X1 - X0) / 6;           // m : 4 = avril … 10 = octobre
+  const yAnnee = a => Y0 + (a - ANNEES[0]) * (Y1 - Y0) / (ANNEES.length - 1);
+  const el = (nom, attrs = {}, parent) => {
+    const n = document.createElementNS(NS, nom);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const r1 = v => Math.round(v * 10) / 10;
+
+  /* ------------------------------------------------------------------ nœuds */
+  const images = window.IMAGES.filter(d => d.mois >= 4 && d.mois <= 10 && ANNEES.includes(d.annee));
+  const centre = { w: CENTRE_LARGEUR, h: CENTRE_LARGEUR * CENTRE.h / CENTRE.w, x: xMois(CENTRE_MOIS), y: yAnnee(CENTRE_ANNEE) };
+
+  // position de départ : la date ; les images d'un même mois partent légèrement décalées
+  const groupes = {};
+  images.forEach(d => (groupes[d.annee + "-" + d.mois] ??= []).push(d));
+  const rang = {};
+  ANNEES.forEach(a => images.filter(d => d.annee === a).sort((p, q) => p.mois - q.mois || (p.id < q.id ? -1 : 1)).forEach((d, i) => (rang[d.id] = i)));
+  const noeuds = images.map(d => {
+    const s = Math.sqrt(AIRE_IMAGE / (d.w * d.h));
+    const g = groupes[d.annee + "-" + d.mois], i = g.indexOf(d), k = g.length;
+    const sens = (rang[d.id] + d.annee) % 2 ? 1 : -1;           // au-dessus, au-dessous, au-dessus…
+    const ax = xMois(d.mois) + (k > 1 ? (i - (k - 1) / 2) * 24 : 0), ay = yAnnee(d.annee) + sens * DECALAGE;
+    return { ...d, w: d.w * s, h: d.h * s, ax, ay, x: ax, y: ay };
+  });
+
+  /* ------------------------------------------------------------------ placement sans chevauchement
+     Chaque image est tirée vers sa date et repoussée par ses voisines et par le centre :
+     les images d'une même date restent collées les unes aux autres, sans se recouvrir. */
+  function separer(a, b, bFixe) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const ox = (a.w + b.w) / 2 + ECART - Math.abs(dx);
+    const oy = (a.h + b.h) / 2 + ECART - Math.abs(dy);
+    if (ox <= 0 || oy <= 0) return false;
+    const pa = bFixe ? 1 : 0.5;
+    if (ox * PREFERE_VERTICAL < oy) { const s = dx >= 0 ? -1 : 1; a.x += s * ox * pa; if (!bFixe) b.x -= s * ox * pa; }
+    else         { const s = dy >= 0 ? -1 : 1; a.y += s * oy * pa; if (!bFixe) b.y -= s * oy * pa; }
+    return true;
+  }
+  for (let it = 0; it < 900; it++) {
+    const attraction = it < 700 ? 0.04 : 0;
+    for (const n of noeuds) { n.x += (n.ax - n.x) * attraction; n.y += (n.ay - n.y) * attraction; }
+    let touche = false;
+    for (let i = 0; i < noeuds.length; i++) {
+      for (let j = i + 1; j < noeuds.length; j++) touche = separer(noeuds[i], noeuds[j], false) || touche;
+      touche = separer(noeuds[i], { x: centre.x, y: centre.y, w: centre.w + 16, h: centre.h + 16 }, true) || touche;
+    }
+    for (const n of noeuds) {                      // rester dans le cadre, au-dessus des mois
+      n.x = Math.min(Math.max(n.x, 165 + n.w / 2), L - 20 - n.w / 2);
+      n.y = Math.min(Math.max(n.y, 12 + n.h / 2), Y_MOIS - 38 - n.h / 2);
+    }
+    if (it >= 700 && !touche) break;
+  }
+
+  /* ------------------------------------------------------------------ dessin */
+  // libellés des axes
+  const gAxes = el("g", { id: "axes" }, svg);
+  ANNEES.forEach(a => { const t = el("text", { x: X_ANNEES, y: yAnnee(a), "dominant-baseline": "middle" }, gAxes); t.textContent = a; });
+  MOIS_NOM.forEach((m, i) => { const t = el("text", { x: xMois(4 + i), y: Y_MOIS, "text-anchor": "middle" }, gAxes); t.textContent = m; });
+
+  /* ------------------------------------------------------------------ un point par image
+     L'illustration centrale (Image-centre.svg) ne montre que les points « gagnés » :
+     chaque image ajoutée au dossier allume un point de plus, pris dans un ordre fixe.
+     Ajouter des images plus tard dessine donc un peu plus l'illustration,
+     sans déplacer les points déjà posés. */
+  const P = CENTRE.points, sc = centre.w / CENTRE.w;
+  const ox = centre.x - centre.w / 2, oy = centre.y - centre.h / 2;
+  const RAYON_POINT = 2.6;                         // taille des points du centre (unités du dessin)
+  let graine = 2023;                               // hasard reproductible : l'ordre des points ne change jamais
+  const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
+  const ordrePoints = Array.from({ length: P.length / 2 }, (_, i) => i);
+  for (let i = ordrePoints.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [ordrePoints[i], ordrePoints[j]] = [ordrePoints[j], ordrePoints[i]]; }
+  // ordre d'ajout au dossier = ordre de window.IMAGES (rangé par generer.py)
+  const ajout = noeuds;                            // noeuds suit déjà l'ordre de window.IMAGES
+  // chaque image prend, parmi les prochains points libres de l'ordre fixe, celui qui est
+  // le plus de son côté : les tiges se croisent moins et la trame reste tirée au hasard
+  const CHOIX = 10;
+  const libres = [...ordrePoints];
+  ajout.forEach(n => {
+    let meilleur = 0, dmin = Infinity;
+    for (let c = 0; c < Math.min(CHOIX, libres.length); c++) {
+      const i = libres[c], d = Math.hypot(ox + P[2 * i] * sc - n.x, oy + P[2 * i + 1] * sc - n.y);
+      if (d < dmin) { dmin = d; meilleur = c; }
+    }
+    const i = libres.splice(meilleur, 1)[0] ?? ordrePoints[0];
+    n.px = ox + P[2 * i] * sc; n.py = oy + P[2 * i + 1] * sc;
+  });
+
+  // tiges, sous tout le reste : du point à l'image
+  const gLiens = el("g", { id: "liens" }, svg);
+  const gCentre = el("g", { id: "centre", class: "centre", fill: CENTRE.point }, svg);
+  el("title", {}, gCentre).textContent = `Prolifération des cyanobactéries au milieu de l'été — ${noeuds.length} points sur ${P.length / 2}`;
+  ajout.forEach(n => {
+    n.lien = el("line", { class: "lien", x1: r1(n.px), y1: r1(n.py), x2: r1(n.x), y2: r1(n.y), "data-annee": n.annee }, gLiens);
+    n.point = el("circle", { class: "point", cx: r1(n.px), cy: r1(n.py), r: RAYON_POINT, "data-annee": n.annee }, gCentre);
+  });
+
+  // images
+  const gImages = el("g", { id: "images" }, svg);
+  noeuds.forEach(n => {
+    n.place = `translate(${r1(n.x - n.w / 2)} ${r1(n.y - n.h / 2)})`;
+    const g = el("g", { class: "vignette", "data-annee": n.annee, transform: n.place }, gImages);
+    el("image", { href: n.fichier, width: r1(n.w), height: r1(n.h), preserveAspectRatio: "none" }, g);
+    const date = `${MOIS_NOM[n.mois - 4].toLowerCase()} ${n.annee}`;
+    el("title", {}, g).textContent = date;
+    const t = el("text", { class: "etiquette", x: 0, y: r1(n.h + 16) }, g); t.textContent = date;
+    n.g = g;
+    g.addEventListener("mouseenter", () => { g.classList.add("survol"); gImages.appendChild(g); focus(n.annee); });
+    g.addEventListener("mouseleave", () => { g.classList.remove("survol"); focus(null); });
+    g.addEventListener("click", () => ouvrir(n, date));
+  });
+
+  /* ------------------------------------------------------------------ animation
+     Dans l'ordre d'ajout au dossier, pour chaque image :
+     1. son point s'allume dans l'illustration centrale ;
+     2. une tige pousse depuis ce point et emporte l'image, qui grandit
+        en chemin jusqu'à sa place dans le graphique — l'information part de la prolifération. */
+  const ANIM = {
+    debut: 0.5,      // s avant la première image
+    cadence: 0.7,    // s entre deux images
+    point: 0.35,     // durée d'apparition du point
+    tige: 1.3,       // durée de la pousse de la tige (départ juste après le point)
+    tailleDepart: 0.08, // taille de l'image au départ du centre (1 = taille finale)
+  };
+  const borne = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const lisse = x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const rebond = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);   // léger dépassement
+  ajout.forEach((n, k) => (n.t0 = ANIM.debut + k * ANIM.cadence));
+  const T_FIN = ANIM.debut + (ajout.length - 1) * ANIM.cadence + ANIM.point + ANIM.tige + 0.05;
+
+  function poser(t) {                      // dessine l'état de l'animation au temps t (s)
+    for (const n of ajout) {
+      const u = t - n.t0;
+      const a = borne(u / ANIM.point);
+      const e = borne((u - ANIM.point * 0.7) / ANIM.tige);
+      const etat = u <= 0 ? "attente" : e >= 1 ? "fini" : "anim";
+      if (etat !== "anim" && etat === n.etat) continue;
+      n.etat = etat;
+      if (etat === "attente") {
+        n.point.setAttribute("r", 0);
+        n.lien.style.visibility = "hidden";
+        n.g.style.visibility = "hidden";
+        continue;
+      }
+      if (etat === "fini") {
+        n.point.setAttribute("r", RAYON_POINT);
+        n.lien.style.visibility = ""; n.lien.setAttribute("x2", r1(n.x)); n.lien.setAttribute("y2", r1(n.y));
+        n.g.style.visibility = ""; n.g.style.opacity = ""; n.g.setAttribute("transform", n.place);
+        continue;
+      }
+      n.point.setAttribute("r", r1(RAYON_POINT * rebond(a)));
+      if (e <= 0) { n.lien.style.visibility = "hidden"; n.g.style.visibility = "hidden"; continue; }
+      const q = lisse(e);
+      const tx = n.px + (n.x - n.px) * q, ty = n.py + (n.y - n.py) * q;
+      const s = ANIM.tailleDepart + (1 - ANIM.tailleDepart) * q;
+      n.lien.style.visibility = ""; n.lien.setAttribute("x2", r1(tx)); n.lien.setAttribute("y2", r1(ty));
+      n.g.style.visibility = ""; n.g.style.opacity = borne(e * 6);
+      n.g.setAttribute("transform", `translate(${r1(tx - n.w * s / 2)} ${r1(ty - n.h * s / 2)}) scale(${s.toFixed(3)})`);
+    }
+  }
+
+  let horloge = null;
+  function jouer() {
+    cancelAnimationFrame(horloge);
+    ajout.forEach(n => (n.etat = null));
+    const depart = performance.now();
+    const pas = now => {
+      const t = (now - depart) / 1000;
+      poser(t);
+      horloge = t < T_FIN ? requestAnimationFrame(pas) : null;
+    };
+    horloge = requestAnimationFrame(pas);
+  }
+  function finir() { cancelAnimationFrame(horloge); horloge = null; poser(Infinity); }
+
+  poser(0);
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lancer = () => (calme ? finir() : jouer());
+  if (document.readyState === "complete") lancer(); else addEventListener("load", lancer);
+  document.getElementById("rejouer").addEventListener("click", jouer);
+
+  function focus(annee) {
+    svg.classList.toggle("focus", annee != null);
+    svg.querySelectorAll("[data-annee]").forEach(e => e.classList.toggle("actif", +e.dataset.annee === annee));
+  }
+
+  /* ------------------------------------------------------------------ agrandissement */
+  const loupe = document.getElementById("loupe");
+  function ouvrir(n, date) {
+    loupe.querySelector("img").src = n.fichier;
+    loupe.querySelector("span").textContent = date;
+    loupe.hidden = false;
+  }
+  loupe.addEventListener("click", () => (loupe.hidden = true));
+  addEventListener("keydown", e => { if (e.key === "Escape") loupe.hidden = true; });
+
+  /* ------------------------------------------------------------------ export SVG (pour Illustrator)
+     Les images sont intégrées au fichier quand c'est possible (page servie par serveur.py) ;
+     sinon elles restent liées au dossier images/. */
+  document.getElementById("exporter").addEventListener("click", async () => {
+    finir();                                       // on exporte l'état final
+    const copie = svg.cloneNode(true);
+    copie.querySelectorAll("[style]").forEach(e => e.removeAttribute("style"));
+    copie.removeAttribute("class");
+    copie.setAttribute("width", L); copie.setAttribute("height", H);
+    copie.querySelectorAll(".etiquette, title").forEach(e => e.remove());
+    copie.querySelectorAll("[class]").forEach(e => e.removeAttribute("class"));
+    copie.querySelectorAll("line").forEach(e => { e.setAttribute("stroke", "#12a0d8"); e.setAttribute("stroke-width", "1"); });
+    copie.querySelectorAll("text").forEach(e => { e.setAttribute("font-family", "Vevey Positive"); e.setAttribute("font-size", "14"); });
+    let integrees = true;
+    for (const im of copie.querySelectorAll("image")) {
+      try {
+        const b = await (await fetch(im.getAttribute("href"))).blob();
+        const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+        im.setAttribute("href", url);
+      } catch { integrees = false; }
+      // Illustrator lit encore xlink:href
+      im.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", im.getAttribute("href"));
+      im.removeAttribute("href");
+    }
+    const texte = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copie);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([texte], { type: "image/svg+xml" }));
+    a.download = "proliferation-mediatique-cyanobacteries.svg";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    if (!integrees) alert("Ouvre la page via serveur.py pour intégrer les images au SVG ; ici elles sont seulement liées au dossier images/.");
+  });
+  </script>
+</body>
+</html>
