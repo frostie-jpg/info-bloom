@@ -1,0 +1,169 @@
+/* Enquête de terrain — même vocabulaire que « Analyse de panneaux » et que les figures du mémoire :
+   ronds, tableaux à filets fins et points aux croisements, bordures de perles, chaînes de cellules.
+   Les seules couleurs de la page sont celles des observations. */
+
+@font-face {
+  font-family: "Vevey Positive";
+  src: local("Vevey Positive"), local("Vevey-Positive");
+  font-display: swap;
+}
+
+:root {
+  --fond: #fff;
+  --noir: #1d1d1b;
+  --gris: #757575;
+  --faune: #1f9d55;
+  --pollution: #7b3fc4;
+  --panneau: #e0261b;
+  --chiens: #f2b705;
+  --autre: #9a9a9a;
+  --typo: "Vevey Positive", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --gouttiere: 24px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: calc(var(--barre, 0px) + 24px); }
+html, body { margin: 0; }
+body { background: var(--fond); color: #000; font: 15px/1.3 var(--typo); -webkit-font-smoothing: antialiased; }
+h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; font: inherit; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 1px solid #000; outline-offset: 3px; }
+
+main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
+.partie-page + .partie-page { margin-top: 120px; }
+.constat { font-size: clamp(22px, 2.1vw, 34px); line-height: 1.18; letter-spacing: -.01em; max-width: 26em; margin-bottom: 40px; text-wrap: balance; }
+.capitale { text-transform: uppercase; }
+
+.pastille { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; background: var(--c, #000); }
+.faune { --c: var(--faune); } .pollution { --c: var(--pollution); } .panneau { --c: var(--panneau); }
+.chiens { --c: var(--chiens); } .autre { --c: var(--autre); } .aucun { --c: #000; }
+
+/* ---------- tableaux à filets fins et points aux croisements */
+.tab { display: grid; border-right: 1px solid var(--noir); border-bottom: 1px solid var(--noir); }
+.tab > * { position: relative; border-left: 1px solid var(--noir); border-top: 1px solid var(--noir); min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; }
+.tab > *::before, .tab > .fin::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--noir); left: -4.5px; top: -4.5px; z-index: 1; }
+.tab > .fin::after { left: auto; right: -4.5px; }
+.tab .entete { padding: 9px 12px; gap: 10px; }
+
+/* ---------- les balades : une perle tous les 20 m, même échelle pour toutes */
+.balades { grid-template-columns: minmax(170px, 250px) minmax(0, 1fr) repeat(3, minmax(104px, 150px)); }
+.balades a { text-decoration: none; }
+.balades .nom { flex-direction: column; gap: 12px; padding: 26px 12px 14px; }
+.rond { display: block; position: relative; border-radius: 50%; overflow: hidden; aspect-ratio: 1; background: #fff; }
+.rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.balades .rond { width: min(100%, 176px); border: 2px solid #000; }
+.balades .trace { padding: 34px 30px; }
+.balades .trace svg { display: block; height: auto; overflow: visible; }
+.balades .survol .libelle { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* ---------- les observations, par lieu */
+.observations .groupe { gap: 8px; padding: 14px 10px; white-space: nowrap; }
+.photos { flex-wrap: wrap; align-content: center; padding: 30px 22px; }
+.photos .rond { width: 74px; flex: none; }
+.photos .rond:hover, .photos .rond:focus-visible { z-index: 2; transform: scale(1.9); outline: 2px solid #000; outline-offset: 0; }
+
+/* ---------- une balade : la carte et la photo, deux cellules qui se touchent */
+.paire { position: relative; --d: min(calc((100vw - 2 * var(--gouttiere)) / 2), max(420px, calc(100vh - var(--barre, 0px) - 236px)), 820px); display: grid; grid-template-columns: repeat(2, var(--d)); justify-content: center; }
+.cellule { position: relative; width: var(--d); height: var(--d); border-radius: 50%; overflow: hidden; border: 2px solid #000; isolation: isolate; background: #fff; }
+.cellule.photo { display: block; background: #000; cursor: zoom-in; }
+.cellule.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#carte { position: absolute; inset: 0; background: #fff; }
+#carte svg.secours { position: absolute; inset: 15%; width: 70%; height: 70%; overflow: visible; }
+.cote { position: relative; }
+.zoom { position: absolute; left: calc(var(--d) * .1465); top: calc(var(--d) * .8535); width: 0; height: 0; z-index: 2; }
+.zoom button, .vis-boutons button { width: 40px; height: 40px; border-radius: 50%; background: #000; color: #fff; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.zoom button { position: absolute; }
+.zoom button:first-child { left: -42px; top: -35px; } .zoom button:last-child { left: -14px; top: -7px; }
+.zoom button:hover, .vis-boutons button:hover { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
+.legende { text-align: center; padding: 14px 12% 0; }
+.legende small { display: block; font-size: 13px; color: var(--gris); }
+.legende .pastille { margin-right: .35em; vertical-align: -.05em; }
+
+.leaflet-tile-pane { filter: grayscale(1) contrast(.5) brightness(1.42); }
+.leaflet-container { font: 13px/1.3 var(--typo); background: #fff; }
+.pt { border-radius: 50%; width: 100%; height: 100%; background: var(--c, #000); border: 1.5px solid #fff; transition: transform .12s; }
+.pt.multi { background: conic-gradient(var(--c1) 0 50%, var(--c2) 50% 100%); }
+.pt.douteux { background: #fff; border: 1px dashed #000; }
+.pt.actif { transform: scale(1.9); border-color: #000; }
+.borne { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #000; font: 12px/21px var(--typo); text-align: center; }
+
+.filtres { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 1.7em; margin: 64px 0 34px; }
+.filtre { display: inline-flex; align-items: center; gap: .5em; }
+.filtre .pastille { box-shadow: inset 0 0 0 1.5px var(--c); }
+.filtre:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.filtre[aria-pressed="false"] { color: var(--gris); }
+.filtre[aria-pressed="false"] .pastille { background: #fff; }
+
+/* le fil : toutes les photos dans l'ordre, une cellule noire tous les quarts d'heure */
+.fil { --c-fil: calc(100% / 16); display: flex; flex-wrap: wrap; }
+.fil li { width: var(--c-fil); aspect-ratio: 1; }
+.fil .heure { border-radius: 50%; text-align: center; line-height: 1.1; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; }
+.fil button { width: 100%; height: 100%; position: relative; display: block; border-radius: 50%; overflow: hidden; }
+.fil img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fil button::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 var(--t, 0px) var(--c, #000); }
+.fil button.tag { --t: 5px; }
+.fil button.multi::after { box-shadow: none; padding: 5px; background: conic-gradient(var(--c1) 0 50%, var(--c2) 50% 100%); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px)); }
+.fil button.actif { z-index: 1; transform: scale(1.12); }
+.fil button.actif:not(.tag) { --t: 3px; }
+.lecture::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; translate: -35% -50%; border: solid transparent; border-width: 9px 0 9px 15px; border-left-color: #fff; filter: drop-shadow(0 0 2px rgba(0,0,0,.5)); }
+.cellule.lecture::before { border-width: 24px 0 24px 40px; border-left-color: #fff; }
+.vide { color: var(--gris); text-align: center; padding: 24px 0; }
+
+/* chaîne des balades, pour passer de l'une à l'autre */
+.suite { position: relative; margin: 96px auto 0; }
+.suite a { position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.suite a img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 50%; object-fit: cover; opacity: 0; }
+.suite a[aria-current], .suite a:hover, .suite a:focus-visible { z-index: 2; }
+.suite a[aria-current] img, .suite a:hover img, .suite a:focus-visible img { opacity: 1; }
+.suite .nom { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); color: #000; background: #fff; white-space: nowrap; padding: 1px 5px 4px; opacity: 0; pointer-events: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.suite a:hover .nom, .suite a:focus-visible .nom { opacity: 1; }
+
+/* ---------- une photo en entier */
+.visionneuse { position: fixed; inset: 0; z-index: 2000; background: #fff; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gouttiere); padding: var(--gouttiere); }
+.vis-media { height: calc(100vh - 2 * var(--gouttiere)); display: flex; align-items: center; justify-content: center; min-width: 0; }
+.vis-media img, .vis-media video { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.vis-infos { align-self: center; max-height: calc(100vh - 190px); overflow: auto; padding: 6px; }
+.vis-infos dl { grid-template-columns: auto minmax(0, 1fr); }
+.vis-infos dt, .vis-infos dd { padding: 9px 12px; overflow-wrap: anywhere; flex-wrap: wrap; gap: 2px 12px; }
+.vis-infos dd span { display: inline-flex; align-items: center; gap: 6px; }
+.vis-boutons { position: absolute; right: var(--gouttiere); top: var(--gouttiere); display: flex; }
+
+@media (max-width: 1000px) {
+  .balades { grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) repeat(2, minmax(84px, 110px)); }
+  .balades .duree { display: none; }
+  .fil { --c-fil: calc(100% / 10); }
+}
+@media (max-width: 700px) {
+  :root { --gouttiere: 16px; }
+  main { padding-top: 24px; }
+  .partie-page + .partie-page { margin-top: 80px; }
+  .balades { grid-template-columns: 112px minmax(0, 1fr); }
+  .balades .entete.info, .balades .info { display: none; }
+  .balades .nom { padding: 18px 2px 12px; font-size: 13px; }
+  .balades .rond { width: 92px; }
+  .balades .trace { padding: 22px 16px; flex-direction: column; gap: 14px; }
+  .balades .resume { display: block; font-size: 13px; }
+  .observations { grid-template-columns: minmax(0, 1fr) !important; }
+  .observations .entete.coin, .observations .entete.lieu { display: none; }
+  .observations .groupe { background: #000; color: #fff; }
+  .observations .aucune { display: none; }
+  .observations .photos { flex-direction: row; padding: 18px 8px; }
+  .observations .photos::after { z-index: 0; }
+  .observations .photos .mot { display: block; width: 100%; padding-bottom: 10px; }
+  .photos .rond { width: 58px; }
+  .paire { --d: min(calc(100vw - 2 * var(--gouttiere)), 460px); width: var(--d); margin: 0 auto; grid-template-columns: var(--d); }
+  .cote { display: contents; }
+  .cote:first-child .legende { order: 1; }
+  .filtres { margin: 40px 0 24px; }
+  .fil { --c-fil: calc(100% / 5); }
+  .visionneuse { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; padding-top: 68px; }
+  .vis-media { height: auto; min-height: 0; }
+  .vis-infos { max-height: 34vh; align-self: end; }
+}
+@media (min-width: 701px) { .mot, .resume { display: none; } }
+@media (hover: none) { .photos .rond:hover { transform: none; outline: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

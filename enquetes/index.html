@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enquête de terrain</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="../commun/commun.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="site-nav" id="site-nav" aria-label="Site">
+    <a class="site-partie" href="./" aria-current="page">Enquête de terrain</a>
+    <a class="site-accueil" href="../" title="Retour à l’accueil">Info Bloom</a>
+  </nav>
+  <main id="page"></main>
+
+  <div class="visionneuse" id="visionneuse" hidden role="dialog" aria-modal="true" aria-label="Photo">
+    <figure class="vis-media" id="vis-media"></figure>
+    <aside class="vis-infos" id="vis-infos"></aside>
+    <div class="vis-boutons">
+      <button type="button" id="vis-prec" aria-label="Précédente">←</button><button type="button" id="vis-suiv" aria-label="Suivante">→</button><button type="button" id="vis-fermer" aria-label="Fermer">×</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
