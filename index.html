@@ -3,227 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Terrain et signalétique</title>
+  <title>Info Bloom</title>
   <link rel="stylesheet" href="commun/commun.css">
   <style>
-    * { box-sizing: border-box; }
     html, body { margin: 0; }
-    body { background: var(--fond); color: var(--encre); font: 16px/1.3 var(--typo); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
-    h1, h2, h3, p, ol, ul, dl, figure { margin: 0; padding: 0; font-weight: normal; }
-    a { color: inherit; }
+    body { background: var(--fond); color: var(--encre); font: 15px/1.3 var(--typo); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    .site-nav { position: absolute; left: 0; right: 0; }
+    .site-nav::after { display: none; }
+    .points::after { z-index: 0; }                 /* ici, la chaîne passe devant la grille */
+    h1 { grid-column: 2; margin: 0; font: inherit; }
 
-    /* en-tête, comme celui des enquêtes */
-    .entete { padding: 48px var(--gouttiere) var(--gouttiere); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 var(--gouttiere); }
-    .surtitre { color: var(--gris); margin-bottom: 6px; grid-column: 1 / -1; }
-    h1 { font-size: clamp(44px, 8vw, 112px); line-height: .92; letter-spacing: -.025em; grid-column: 1 / -1; }
-    .intro { grid-column: 1 / span 6; margin-top: 20px; font-size: 20px; line-height: 1.25; max-width: 34em; }
+    /* Le logo : dix cellules en chaîne. Mesures reprises de « Fichier 5interface.svg » :
+       --x et --y = centre de la cellule, en unités du dessin (la chaîne fait 1513 × 792). */
+    .plan { position: relative; z-index: 1; height: 100vh; height: 100svh; min-height: 420px; overflow: hidden; }
+    .chaine { --u: min(64.3vw / 1513, 54.8vh / 792); position: absolute; left: 47.4%; top: 47.1%; width: calc(1513 * var(--u)); height: calc(792 * var(--u)); transform: translate(-50%, -50%); margin: 0; padding: 0; list-style: none; }
+    .cellule { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(235 * var(--u)); height: calc(227.4 * var(--u)); transform: translate(-50%, -50%); background: #000; border-radius: 50%; }
+    .partie { z-index: 1; }
+    .partie:hover, .partie:focus-within { z-index: 2; }
+    .partie a { position: absolute; inset: 0; border-radius: 50%; color: inherit; text-decoration: none; outline: none; }
+    .partie img { position: absolute; inset: 2.2%; width: 95.6%; height: 95.6%; border-radius: 50%; display: block; }
+    .partie .plein { inset: 0; width: 100%; height: 100%; }
 
-    /* les deux analyses */
-    .entrees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gouttiere); padding: 24px var(--gouttiere) 0; }
-    .entree { display: flex; flex-direction: column; text-decoration: none; border-top: 1px solid var(--ligne); padding-top: 10px; min-width: 0; }
-    .entree-tete { display: grid; grid-template-columns: 2.2em 1fr; align-items: baseline; }
-    .num { color: var(--gris); }
-    .entree h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: 1; letter-spacing: -.015em; }
-    .entree:hover h2, .entree:focus-visible h2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-    .entree:focus-visible { outline: none; }
-    .desc { margin: 14px 0 0 2.2em; max-width: 30em; }
+    /* le nom n'apparaît qu'au survol (ou au clavier) */
+    .nom { position: absolute; left: 33%; bottom: calc(100% + 6px); display: flex; align-items: center; gap: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+    .nom::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #000; flex: none; }
+    .nom span { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .nom.bas { left: 72%; bottom: auto; top: calc(100% + 2px); }
+    a:hover .nom, a:focus-visible .nom { opacity: 1; }
 
-    .apercu { margin: 28px 0 0; background: #fff; box-shadow: inset 0 0 0 1px var(--gris-clair); min-height: 200px; display: flex; align-items: center; justify-content: center; padding: 32px 24px 24px; overflow: hidden; }
-    .apercu svg { width: 100%; height: auto; max-height: 360px; display: block; }
-    .apercu .vide { color: var(--gris); text-align: center; max-width: 24em; }
-    .specimens { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 14px 18px; }
-    .specimens img { height: 54px; width: auto; max-width: 100%; display: block; }
-
-    .chiffres { display: flex; flex-wrap: wrap; gap: 0 1.6em; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ligne); }
-    .chiffres div { display: flex; gap: .35em; }
-    .chiffres dd { margin: 0; order: -1; }
-    .chiffres dt { color: var(--gris); }
-    .legende { display: flex; flex-wrap: wrap; gap: 2px 1.1em; margin-top: 6px; color: var(--gris); font-size: 14px; }
-    .legende span { display: inline-flex; align-items: center; gap: .4em; }
-    .pastille { width: .6em; height: .6em; border-radius: 50%; display: inline-block; flex: none; }
-    .carre { width: .65em; height: .65em; display: inline-block; flex: none; }
-    .ouvrir { margin-top: 18px; padding: 10px 0; border-top: 1px solid var(--ligne); border-bottom: 1px solid var(--ligne); display: flex; justify-content: space-between; }
-    .entree:hover .ouvrir { background: var(--encre); color: var(--fond); padding-left: 8px; padding-right: 8px; margin-left: -8px; margin-right: -8px; }
-
-    .pied { margin: 64px var(--gouttiere) 0; padding: 10px 0 48px; border-top: 1px solid var(--ligne); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gouttiere); color: var(--gris); }
-    .pied strong { font-weight: normal; color: var(--encre); }
-
-    @media (max-width: 1200px) { .entrees { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 900px) {
-      .entete { padding-top: 32px; }
-      .intro { grid-column: 1 / -1; font-size: 18px; }
-      .entrees, .pied { grid-template-columns: 1fr; }
-      .entrees { gap: 48px; }
-      .desc { margin-left: 0; }
-      .apercu { min-height: 0; padding: 20px 12px 14px; }
+    /* écran en hauteur : la chaîne descend au lieu de partir vers la droite, les noms sont à droite */
+    @media (max-aspect-ratio: 1/1) {
+      .chaine { --u: min(58vw / 792, 76vh / 1513); width: calc(792 * var(--u)); height: calc(1513 * var(--u)); left: 38%; top: 52%; }
+      .cellule { left: calc(var(--y) * var(--u)); top: calc(var(--x) * var(--u)); }
+      .nom, .nom.bas { left: calc(100% + 8px); top: var(--nom, 50%); bottom: auto; translate: 0 -50%; background: var(--fond); }
     }
+    @media (max-width: 600px) {
+      .nom, .nom.bas { white-space: normal; width: max-content; max-width: 7.6em; align-items: flex-start; }
+      .nom::before { margin-top: .4em; }
+      .cellule[style*="--nom"] { --nom: 98% !important; }
+    }
+    /* écran tactile : pas de survol, les noms restent affichés */
+    @media (hover: none) {
+      .nom { opacity: 1; }
+    }
+    @media (max-width: 600px) { .site-nav { grid-template-columns: 1fr auto 1fr; } }
   </style>
 </head>
-<body>
-  <nav class="site-nav" aria-label="Site">
-    <a class="site-accueil" href="./" aria-current="page"><span class="marque" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mémoire de master<span class="site-libelle-long">&nbsp;— Cyanobactéries</span></a>
-    <a href="panneaux/">Analyse des panneaux</a>
-    <a href="elements/">Éléments détourés</a>
-    <a href="visualisation-bleu/">Prolifération médiatique</a>
-  </nav>
+<body class="points">
+  <header class="site-nav"><h1>Info Bloom</h1></header>
 
-  <header class="entete">
-    <p class="surtitre">Mémoire de master — Cyanobactéries</p>
-    <h1>Terrain et signalétique</h1>
-    <p class="intro">Ce que l’on voit en marchant au bord de l’eau, ce que disent les panneaux qui avertissent du risque, et les signes qu’ils emploient, comparés d’un pays à l’autre.</p>
-  </header>
-
-  <main class="entrees">
-    <div class="entree">
-      <div class="entree-tete"><span class="num">01</span><h2>Enquêtes de terrain</h2></div>
-      <p class="desc">Les balades photographiées, replacées sur la carte grâce à la géolocalisation des photos, avec les observations tagguées en chemin.</p>
-      <figure class="apercu" id="apercu-enquetes" aria-label="Tracés des balades"></figure>
-      <dl class="chiffres" id="chiffres-enquetes"></dl>
-      <p class="legende" id="legende-enquetes"></p>
-    </div>
-
-    <a class="entree" href="panneaux/">
-      <div class="entree-tete"><span class="num">02</span><h2>Analyse des panneaux</h2></div>
-      <p class="desc">Les panneaux d’avertissement découpés en zones sur une grille de carrés, pour mesurer la part de chaque fonction : alerter, interdire, prévenir, informer…</p>
-      <figure class="apercu" id="apercu-panneaux" aria-label="Cartes des fonctions des panneaux"></figure>
-      <dl class="chiffres" id="chiffres-panneaux"></dl>
-      <p class="legende" id="legende-panneaux"></p>
-      <span class="ouvrir"><span>Ouvrir l’analyse</span><span aria-hidden="true">→</span></span>
-    </a>
-
-    <a class="entree" href="elements/">
-      <div class="entree-tete"><span class="num">03</span><h2>Éléments détourés</h2></div>
-      <p class="desc">Les titres, images et pictogrammes extraits des panneaux, détourés en noir et blanc, puis rangés par pays et par fonction pour être comparés.</p>
-      <figure class="apercu" id="apercu-elements" aria-label="Éléments détourés"></figure>
-      <dl class="chiffres" id="chiffres-elements"></dl>
-      <span class="ouvrir"><span>Ouvrir les éléments</span><span aria-hidden="true">→</span></span>
-    </a>
+  <main class="plan">
+    <!-- Pour ouvrir une nouvelle partie : remplacer une cellule noire par une cellule « partie » avec son image et son lien. -->
+    <ul class="chaine" aria-label="Parties de la recherche">
+      <li class="cellule partie" style="--x:117.5;--y:414"><a tabindex="0"><img src="accueil/enquete.jpg" alt=""><span class="nom"><span>Enquête de terrain (hors ligne)</span></span></a></li>
+      <li class="cellule" style="--x:279.2;--y:418.9" aria-hidden="true"></li>
+      <li class="cellule" style="--x:369.7;--y:545.6" aria-hidden="true"></li>
+      <li class="cellule partie" style="--x:535.9;--y:678.3"><a href="visualisation-articles/"><img src="accueil/medias.png" alt=""><span class="nom bas"><span>Infographie des médias</span></span></a></li>
+      <li class="cellule" style="--x:697.2;--y:552.4" aria-hidden="true"></li>
+      <li class="cellule partie" style="--x:796.3;--y:358.4;--nom:78%"><a href="panneaux/"><img class="plein" src="accueil/panneaux.png" alt=""><span class="nom"><span>Analyse de panneaux</span></span></a></li>
+      <li class="cellule" style="--x:1016.5;--y:370.2" aria-hidden="true"></li>
+      <li class="cellule" style="--x:1222.8;--y:443.9" aria-hidden="true"></li>
+      <li class="cellule" style="--x:1395.6;--y:321.5" aria-hidden="true"></li>
+      <li class="cellule" style="--x:1395.6;--y:113.7" aria-hidden="true"></li>
+    </ul>
   </main>
-
-  <footer class="pied">
-    <p id="passerelle"></p>
-    <p>Version en ligne, en lecture seule, des outils conçus pour le mémoire <em>Info Bloom</em> (Léa Rinn, Master Visual Knowledge, HEAD – Genève, 2026).</p>
-  </footer>
-
-  <script>
-  (function () {
-    "use strict";
-    const $ = (id) => document.getElementById(id);
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const nf = (n, d = 0) => n.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
-    const chiffres = (el, items) => { el.innerHTML = items.map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join(""); };
-
-    // ---------------------------------------------------------------- enquêtes
-    const TAGS = [
-      ["faune", "Oiseaux / faune", "var(--vert)"],
-      ["pollution", "Pollution", "var(--violet)"],
-      ["panneau", "Panneau", "var(--rouge)"],
-      ["chiens", "Chiens", "var(--jaune)"],
-      ["autre", "Autre", "#9a9a9a"],
-    ];
-    const COUL_TAG = Object.fromEntries(TAGS.map((t) => [t[0], t[2]]));
-    const balades = (window.ENQUETES && window.ENQUETES.balades) || [];
-
-    if (!balades.length) {
-      $("apercu-enquetes").innerHTML = `<p class="vide">Les enquêtes de terrain ne sont pas publiées en ligne.</p>`;
-    } else {
-      const pts = balades.flatMap((b) => b.points || []);
-      const km = balades.reduce((s, b) => s + (b.distance_m || 0), 0) / 1000;
-      const tagues = pts.filter((p) => (p.tags || []).length).length;
-      chiffres($("chiffres-enquetes"), [
-        [String(balades.length), "balades"], [nf(pts.length), "médias"],
-        [nf(km, 1) + " km", "parcourus"], [nf(tagues), "observations tagguées"],
-      ]);
-      $("legende-enquetes").innerHTML = TAGS.map(([, nom, c]) => `<span><i class="pastille" style="background:${c}"></i>${esc(nom)}</span>`).join("");
-      const nbPanneaux = pts.filter((p) => (p.tags || []).includes("panneau")).length;
-      $("passerelle").innerHTML = nbPanneaux
-        ? `<strong>Passerelle :</strong> ${nf(nbPanneaux)} photos de terrain sont tagguées « Panneau ». Elles peuvent rejoindre le corpus de l’analyse des panneaux.`
-        : "";
-
-      // Un carré par balade, posés sur une même grille
-      const n = balades.length, cell = 100, gap = 12, lab = 22;
-      const W = n * cell + (n - 1) * gap, H = cell + lab;
-      let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tracé de chaque balade">`;
-      balades.forEach((b, i) => {
-        const x0 = i * (cell + gap);
-        const ok = (b.points || []).filter((p) => !p.douteux && typeof p.lat === "number" && typeof p.lon === "number").sort((a, c) => (a.n || 0) - (c.n || 0));
-        svg += `<rect x="${x0}" y="0" width="${cell}" height="${cell}" fill="#fff"/>`;
-        if (ok.length) {
-          const lat0 = ok.reduce((s, p) => s + p.lat, 0) / ok.length, k = Math.cos(lat0 * Math.PI / 180);
-          const xs = ok.map((p) => p.lon * k), ys = ok.map((p) => -p.lat);
-          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-          const span = Math.max(maxX - minX, maxY - minY) || 1e-4, pad = 12, s = (cell - 2 * pad) / span;
-          const ox = x0 + pad + ((cell - 2 * pad) - (maxX - minX) * s) / 2, oy = pad + ((cell - 2 * pad) - (maxY - minY) * s) / 2;
-          const P = ok.map((p, j) => [ox + (xs[j] - minX) * s, oy + (ys[j] - minY) * s]);
-          svg += `<polyline points="${P.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}" fill="none" stroke="#000" stroke-width="1" stroke-linejoin="round"/>`;
-          ok.forEach((p, j) => {
-            const t = (p.tags || []).find((x) => COUL_TAG[x]);
-            if (t) svg += `<circle cx="${P[j][0].toFixed(1)}" cy="${P[j][1].toFixed(1)}" r="2.6" fill="${COUL_TAG[t]}" stroke="#fff" stroke-width=".8"/>`;
-          });
-        }
-        svg += `<text x="${x0}" y="${cell + 15}" font-size="10" fill="#000" font-family="Vevey Positive, Helvetica, Arial, sans-serif">${String(i + 1).padStart(2, "0")} ${esc(b.ville || "")}</text>`;
-      });
-      $("apercu-enquetes").innerHTML = svg + "</svg>";
-    }
-
-    // ---------------------------------------------------------------- panneaux
-    // mêmes fonctions et couleurs que l'analyse des panneaux (planche PDF)
-    const CATS = [
-      ["interdire", "Interdire", "#EA3323"], ["alerter", "Alerter", "#EB4E27"], ["prevenir", "Prévenir", "#F3ADFA"],
-      ["informer", "Informer", "#50B133"], ["reconnaitre", "Reconnaître", "#3C89F7"], ["emetteur", "Émetteur", "#7E7D81"],
-    ];
-    const ANCIENNES = { agir: "prevenir", sensibiliser: "informer", renvoyer: "emetteur" };
-    const CAT = Object.fromEntries(CATS.map((c) => [c[0], { label: c[1], color: c[2] }]));
-    const canon = (id) => (CAT[id] ? id : ANCIENNES[id]);
-
-    fetch("panneaux/donnees/panneaux.json", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((liste) => {
-      liste = (Array.isArray(liste) ? liste : []).sort((a, b) => String(a.cree || "").localeCompare(String(b.cree || "")));
-      const zones = liste.reduce((s, p) => s + ((p.zones || []).length), 0);
-      // surface totale par fonction (à plat, sans recouvrement : indicatif)
-      const tot = {};
-      liste.forEach((p) => (p.zones || []).forEach((z) => { const k = canon(z.cat); if (k) tot[k] = (tot[k] || 0) + z.w * z.h; }));
-      const top = Object.entries(tot).sort((a, b) => b[1] - a[1]);
-      chiffres($("chiffres-panneaux"), [
-        [String(liste.length), liste.length > 1 ? "panneaux" : "panneau"], [nf(zones), "zones tracées"],
-        [String(Object.keys(tot).length) + " / " + CATS.length, "fonctions repérées"],
-      ]);
-      $("legende-panneaux").innerHTML = top.slice(0, 6).map(([id]) => `<span><i class="carre" style="background:${CAT[id].color}"></i>${esc(CAT[id].label)}</span>`).join("");
-
-      if (!liste.length) { $("apercu-panneaux").innerHTML = `<p class="vide">Aucun panneau annoté pour l’instant.</p>`; return; }
-      // Les cartes des fonctions, alignées sur une même hauteur
-      const Hc = 100, gap = 12;
-      let x = 0, body = "";
-      liste.forEach((p) => {
-        const ar = (p.imageW || 1000) / (p.imageH || 1400), w = Hc * ar;
-                body += `<g transform="translate(${x.toFixed(1)},0)"><rect width="${w.toFixed(1)}" height="${Hc}" fill="#fff"/>`;
-        (p.zones || []).forEach((z) => {
-          const k = canon(z.cat); if (!k) return;
-          body += `<rect x="${(z.x * w).toFixed(2)}" y="${(z.y * Hc).toFixed(2)}" width="${(z.w * w).toFixed(2)}" height="${(z.h * Hc).toFixed(2)}" fill="${CAT[k].color}" stroke="#000" stroke-width=".4"/>`;
-        });
-        body += `<rect width="${w.toFixed(1)}" height="${Hc}" fill="none" stroke="#000" stroke-width=".7"/>`;
-        body += `<title>${esc(p.nom || "Panneau")}</title></g>`;
-        x += w + gap;
-      });
-      const W = Math.max(1, x - gap);
-      $("apercu-panneaux").innerHTML = `<svg viewBox="0 0 ${W.toFixed(1)} ${Hc}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte des fonctions de chaque panneau">${body}</svg>`;
-    }).catch(() => {
-      $("apercu-panneaux").innerHTML = `<p class="vide">Le corpus des panneaux n’est pas joignable. Lancez le site avec <em>serveur.py</em> (voir le dossier « Site mémoire »).</p>`;
-    });
-
-    // ---------------------------------------------------------------- éléments détourés
-    fetch("panneaux/donnees/elements.json", { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((els) => {
-      els = (Array.isArray(els) ? els : []).filter((e) => /^donnees\/elements\/[A-Za-z0-9_-]+\.png$/.test(e.fichier || ""))
-        .sort((a, b) => String(a.cree || "").localeCompare(String(b.cree || "")));
-      const n = (t) => els.filter((e) => e.type === t).length;
-      const pays = new Set(els.map((e) => (e.pays || "").trim()).filter(Boolean)).size;
-      chiffres($("chiffres-elements"), [[String(n("titre")), "titres"], [String(n("image")), "images"], [String(n("picto")), "pictogrammes"], [String(pays), "pays"]]);
-      $("apercu-elements").innerHTML = els.length
-        ? `<div class="specimens">${els.slice(0, 24).map((e) => `<img src="panneaux/${esc(e.fichier)}?v=${encodeURIComponent(e.modifie || "")}" alt="">`).join("")}</div>`
-        : `<p class="vide">Aucun élément détouré pour l’instant.</p>`;
-    }).catch(() => {
-      $("apercu-elements").innerHTML = `<p class="vide">Les éléments ne sont pas joignables. Lancez le site avec <em>serveur.py</em>.</p>`;
-    });
-  })();
-  </script>
 </body>
 </html>

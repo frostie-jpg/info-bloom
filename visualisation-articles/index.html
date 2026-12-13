@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unes cyanobactéries</title>
+  <link rel="stylesheet" href="../commun/commun.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--fond); color: var(--encre); font: 15px/1.3 var(--typo); font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+    .scene { padding: 8px var(--gouttiere) 0; }
+    #vis { display: block; width: 100%; height: auto; margin: 0 auto; }
+    #vis text { font-family: var(--typo); font-size: 14px; fill: var(--encre); }
+    #vis .une { cursor: zoom-in; transition: opacity .2s; }
+    #vis .une:focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; }
+    #vis.tri .une:not(.actif) { opacity: .12; }
+
+    .pied { display: flex; justify-content: space-between; align-items: center; gap: 10px var(--gouttiere); flex-wrap: wrap; padding: 10px var(--gouttiere) 20px; font-size: 14px; }
+    .exports { display: flex; flex-wrap: wrap; gap: 8px 1.6em; }
+    .exports button { min-height: 28px; }
+    .legende { display: flex; flex-wrap: wrap; gap: 8px 1.6em; }
+    .legende button { display: inline-flex; align-items: center; gap: .55em; min-height: 28px; }
+    .legende button:hover, .legende button[aria-pressed="true"], .exports button:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .legende i { width: 34px; height: 18px; flex: none; }
+
+    .loupe { position: fixed; inset: 0; background: #fff; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 14px; padding: 24px; z-index: 10; }
+    .loupe[hidden] { display: none; }
+    .loupe img { max-width: 100%; max-height: 100%; align-self: center; display: block; cursor: zoom-out; min-height: 0; }
+    .loupe p { margin: 0; text-align: center; max-width: 46em; }
+    .loupe .qui { color: var(--gris); }
+    .loupe a { color: inherit; text-underline-offset: 3px; }
+  </style>
+</head>
+<body class="points">
+  <nav class="site-nav" aria-label="Site">
+    <a class="site-partie" href="./" aria-current="page">Infographie des médias</a>
+    <a class="site-accueil" href="../" title="Retour à l’accueil">Info Bloom</a>
+  </nav>
+
+  <main class="scene"><svg id="vis" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Unes d'articles sur les cyanobactéries, d'avril à octobre, de 2020 à 2026"></svg></main>
+
+  <footer class="pied">
+    <div class="legende" id="legende"></div>
+    <div class="exports">
+      <button id="exporter" type="button">Exporter en SVG léger</button>
+      <button id="exporter-impression" type="button">Exporter en SVG pour l’impression</button>
+    </div>
+  </footer>
+
+  <div class="loupe" id="loupe" role="dialog" aria-modal="true" aria-label="Une agrandie" hidden><img alt=""><p><span class="titre"></span><br><span class="qui"></span> <a target="_blank" rel="noopener">Lire l’article</a></p></div>
+
+  <script src="donnees.js"></script>
+  <script>
+  // Les positions sont calculées une fois pour toutes par generer.py (voir placement.py) : la page ne fait que dessiner.
+  const NIVEAUX = { 3: "Le titre annonce un danger", 2: "Le titre appelle à la prudence", 1: "Le titre ne mentionne pas de danger" };
+  const { L, H } = PLAN;
+  const svg = document.getElementById("vis"), NS = "http://www.w3.org/2000/svg";
+  const el = (nom, attrs, parent) => { const n = document.createElementNS(NS, nom); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.appendChild(n); return n; };
+  const dateFr = d => new Date(d + "T12:00").toLocaleDateString("fr-CH", { day: "numeric", month: "long", year: "numeric" });
+
+  /* ------------------------------------------------------------------ dessin */
+  svg.setAttribute("viewBox", `0 0 ${L} ${H}`);
+  const gAxes = el("g", { id: "axes" }, svg);
+  PLAN.annees.forEach(([an, y]) => (el("text", { x: 108, y }, gAxes).textContent = an));
+  // les mois en haut et en bas : la page est plus haute que l'écran
+  [30, H - 20].forEach(y => PLAN.mois.forEach(([m, x]) => (el("text", { x, y, "text-anchor": "middle" }, gAxes).textContent = m)));
+  const gUnes = el("g", { id: "unes" }, svg);
+  ARTICLES.forEach(n => {
+    const g = el("g", { class: "une", "data-niveau": n.niveau, tabindex: 0, role: "button", "aria-label": `${n.titre}, ${n.media}, ${dateFr(n.date)}` }, gUnes);
+    el("title", {}, g).textContent = `${n.titre}\n${n.media}, ${dateFr(n.date)}`;
+    el("image", { href: n.vignette, x: n.x, y: n.y, width: n.w, height: n.h, preserveAspectRatio: "none" }, g);
+    g.addEventListener("click", () => ouvrir(n, g));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(n, g); } });
+  });
+
+  /* ------------------------------------------------------------------ légende : un clic isole un niveau */
+  const legende = document.getElementById("legende");
+  [3, 2, 1].forEach(k => {
+    const b = document.createElement("button"), i = document.createElement("i"), [papier, encre] = COULEURS[k];
+    b.type = "button"; b.setAttribute("aria-pressed", "false");
+    i.style.background = `linear-gradient(90deg, ${papier} 50%, ${encre} 50%)`;
+    b.append(i, `${NIVEAUX[k]} (${ARTICLES.filter(n => n.niveau === k).length})`);
+    b.addEventListener("click", () => {
+      const actif = b.getAttribute("aria-pressed") !== "true";
+      legende.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b && actif));
+      svg.classList.toggle("tri", actif);
+      svg.querySelectorAll(".une").forEach(u => u.classList.toggle("actif", +u.dataset.niveau === k));
+    });
+    legende.append(b);
+  });
+
+  /* ------------------------------------------------------------------ agrandissement */
+  const loupe = document.getElementById("loupe");
+  let retour = null;
+  function ouvrir(n, g) {
+    retour = g;
+    const im = loupe.querySelector("img"); im.removeAttribute("src"); im.src = n.fichier; im.alt = n.titre;
+    loupe.querySelector(".titre").textContent = n.titre;
+    loupe.querySelector(".qui").textContent = `${n.media}, ${dateFr(n.date)}.`;
+    loupe.querySelector("a").href = n.lien;
+    loupe.hidden = false; loupe.querySelector("a").focus();
+  }
+  const fermer = () => { if (loupe.hidden) return; loupe.hidden = true; retour?.focus({ preventScroll: true }); };
+  loupe.addEventListener("click", e => { if (!e.target.closest("a")) fermer(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+
+  /* ------------------------------------------------------------------ export SVG pour Illustrator, images intégrées
+     léger : vignettes ; impression : images entières */
+  async function exporter(source, nom) {
+    const copie = svg.cloneNode(true);
+    copie.removeAttribute("class"); copie.setAttribute("width", L); copie.setAttribute("height", H);
+    copie.querySelectorAll("title").forEach(e => e.remove());
+    copie.querySelectorAll(".une").forEach(e => ["class", "tabindex", "role", "aria-label"].forEach(a => e.removeAttribute(a)));
+    copie.querySelectorAll("text").forEach(e => { e.setAttribute("font-family", "Vevey Positive"); e.setAttribute("font-size", "14"); });
+    let integrees = true;
+    for (const [i, im] of copie.querySelectorAll("image").entries()) {   // même ordre que ARTICLES
+      let url = ARTICLES[i][source];
+      try {
+        const b = await (await fetch(url)).blob();
+        url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+      } catch { integrees = false; }
+      im.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url); im.removeAttribute("href");
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(copie)], { type: "image/svg+xml" }));
+    a.download = nom; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    if (!integrees) alert("Les images n’ont pas pu être intégrées au SVG.");
+  }
+  document.getElementById("exporter").addEventListener("click", () => exporter("vignette", "unes-cyanobacteries-leger.svg"));
+  document.getElementById("exporter-impression").addEventListener("click", () => exporter("fichier", "unes-cyanobacteries-impression.svg"));
+  </script>
+</body>
+</html>
