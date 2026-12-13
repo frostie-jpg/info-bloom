@@ -30,22 +30,24 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
 .lien { text-decoration: none; }
 .lien:hover, .lien:focus-visible, .lien[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* ---------- corpus : cases noires, un rond par panneau, bordure de perles */
-.planche { position: relative; padding: 0 0 calc(var(--perle) + 56px) calc(var(--perle) + 56px); }
+/* ---------- corpus : chaque panneau codé en perles, sa photo au survol, bordure de perles */
+.planche { position: relative; padding: 0 0 calc(var(--perle) + 40px) calc(var(--perle) + 56px); }
 .planche::before, .planche::after { content: ""; position: absolute; left: 0; bottom: 0; background: radial-gradient(circle closest-side, var(--noir) 96%, transparent) 0 0 / var(--perle) var(--perle); }
 .planche::before { top: 0; width: var(--perle); background-repeat: no-repeat round; }
 .planche::after { right: 0; height: var(--perle); background-repeat: round no-repeat; }
-.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.case { position: relative; display: block; aspect-ratio: 327 / 238; background: #000; color: #fff; text-decoration: none; }
-.case .rond { position: absolute; top: 5.5%; left: 50%; height: 89%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; overflow: hidden; background: #fff; }
-.case .rond img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; }
-.case .rond svg { position: absolute; left: 0; top: 50%; width: 100%; height: auto; transform: translateY(-50%); opacity: 0; }
-.case .rond::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 0; }
-.case .rond svg { z-index: 1; }
-.case .num { position: absolute; left: 10px; right: 10px; bottom: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 2; }
-.case .titre { opacity: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; background: #000; padding: 1px 4px 3px; margin-left: 2px; }
-.case:hover .titre, .case:focus-visible .titre, .case:hover .rond svg, .case:focus-visible .rond svg, .case:hover .rond::after, .case:focus-visible .rond::after { opacity: 1; }
-.credits { margin: 26px 0 0 50%; font-size: 13px; line-height: 1.35; padding-left: 9px; }
+.cases { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 34px; align-items: end; }
+.case { display: block; text-decoration: none; }
+.case .code { position: relative; display: block; aspect-ratio: var(--ar); }
+.case .code > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.case .code img { object-fit: cover; opacity: 0; transition: opacity .12s; }
+.case .num { display: block; height: 2.6em; margin-top: 10px; overflow-wrap: anywhere; }
+.case .titre { opacity: 0; margin-left: .3em; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.case:hover .titre, .case:focus-visible .titre, .case:hover img, .case:focus-visible img { opacity: 1; }
+.dessous { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 34px; margin-top: 22px; align-items: start; }
+.cle { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.cle li { display: flex; align-items: center; gap: 8px; }
+.cle i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.credits { font-size: 13px; line-height: 1.35; }
 .credits a { text-decoration: none; }
 .credits a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
@@ -111,20 +113,18 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
 /* chaîne des panneaux, pour passer de l'un à l'autre */
 .suite { position: relative; margin: 72px auto 0; }
 .suite a { position: absolute; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; }
-.suite a img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 50%; object-fit: cover; object-position: 50% 35%; opacity: 0; }
-.suite a[aria-current] , .suite a:hover, .suite a:focus-visible { z-index: 2; }
-.suite a[aria-current] img, .suite a:hover img, .suite a:focus-visible img { opacity: 1; }
+.suite a[aria-current], .suite a:hover, .suite a:focus-visible { z-index: 2; }
+.suite a[aria-current] { background: #fff; color: #000; box-shadow: inset 0 0 0 1.5px #000; }
 .suite .nom { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); color: #000; background: #fff; white-space: nowrap; padding: 1px 5px 4px; translate: var(--dx, 0px) 0; font-size: 14px; opacity: 0; pointer-events: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .suite a:hover .nom, .suite a:focus-visible .nom { opacity: 1; }
 
 .outils { display: flex; flex-wrap: wrap; gap: 4px 1.6em; margin-top: 72px; color: var(--gris); }
 .outils a:hover { color: #000; }
 
-@media (hover: none) { .case .titre { display: none; } }
+@media (hover: none) { .case .titre { display: none; } .case:hover img { opacity: 0; } }
 @media (max-width: 1000px) {
-  .cases { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cases { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .planche { padding: 0 0 calc(var(--perle) + 28px) calc(var(--perle) + 24px); }
-  .credits { margin-left: 33.4%; }
   .fiche { grid-template-columns: minmax(0, 1fr); }
   .fiche .haut .vue { min-height: 0; }
 }
@@ -132,10 +132,11 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
   :root { --perle: 9px; }
   main { padding-top: 24px; }
   .partie-page + .partie-page { margin-top: 80px; }
-  .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cases { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
   .planche { padding: 0 0 calc(var(--perle) + 18px) calc(var(--perle) + 12px); }
-  .case .num { left: 6px; bottom: 4px; font-size: 13px; }
-  .credits { margin-left: 0; padding-left: 0; }
+  .case .num { height: 1.3em; margin-top: 5px; font-size: 13px; }
+  .case .titre { display: none; }
+  .dessous { grid-template-columns: minmax(0, 1fr); }
   .matrice .rang { padding: 8px 0; flex-direction: column; justify-content: flex-end; gap: 8px; }
   .matrice .rang span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 13px; }
   .matrice .val i { font-size: 11px; }
@@ -238,8 +239,8 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
 
   function corpusHTML() {
     return `<section class="partie-page" aria-label="Corpus"><div class="planche"><ul class="cases">` +
-      P.map((p, i) => `<li><a class="case" href="#${esc(p.id)}" aria-label="${esc(nomP(p))}"><span class="rond"><img src="${esc(imgP(p))}" alt="" loading="lazy">${perles(p)}</span><span class="num">[${i + 1}]<span class="titre">${esc(nomP(p))}</span></span></a></li>`).join("") +
-      `</ul><p class="credits">${P.map(credit).join(" ")}</p></div></section>`;
+      P.map((p, i) => { const [W, H] = dims(p); return `<li><a class="case" href="#${esc(p.id)}" aria-label="${esc(nomP(p))}"><span class="code" style="--ar:${(W / H).toFixed(4)}">${perles(p)}<img src="${esc(imgP(p))}" alt="" loading="lazy"></span><span class="num">[${i + 1}]<span class="titre">${esc(nomP(p))}</span></span></a></li>`; }).join("") +
+      `</ul><div class="dessous"><ul class="cle" aria-label="Fonctions">${CATS.map((c) => `<li><i style="background:${c.color}"></i>${c.label}</li>`).join("")}</ul><p class="credits">${P.map(credit).join(" ")}</p></div></div></section>`;
   }
 
   const etroit = matchMedia("(max-width: 700px)");
@@ -259,7 +260,7 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
         P.map((p, i) => tete(p, i) + CATS.map((c, j) => val(p, i, c, j === CATS.length - 1)).join("")).join("") +
         `<div class="tete moy" title="Moyenne">Moy.</div>` + CATS.map((c, j) => moyenne(c, j === CATS.length - 1)).join("");
     } else {
-      colonnes = `minmax(120px, 1.5fr) repeat(${P.length + 1}, minmax(0, 1fr))`;
+      colonnes = `minmax(164px, 1.5fr) repeat(${P.length + 1}, minmax(0, 1fr))`;
       h = `<div class="tete"></div>` + P.map((p, i) => tete(p, i)).join("") + `<div class="tete moy fin" title="Moyenne"><span class="capitale">Moyenne</span></div>` +
         CATS.map((c) => rang(c) + P.map((p, i) => val(p, i, c)).join("") + moyenne(c, true)).join("");
     }
@@ -296,7 +297,7 @@ main { padding: 40px var(--gouttiere) 64px; overflow-x: clip; }
     const pts = P.map((p, i) => { if (i) { const [dx, dy] = PAS[(i - 1) % PAS.length]; x += dx; y += dy; } return [x, y]; });
     const ys = pts.map((q) => q[1]), haut = Math.min(...ys), k = Math.min(.215, (innerWidth - 60) / (x + 235)), d = 235 * k;
     return `<nav class="suite" aria-label="Panneaux" style="--d:${d.toFixed(1)}px;width:${((x + 235) * k).toFixed(1)}px;height:${((Math.max(...ys) - haut + 235) * k).toFixed(1)}px">` +
-      P.map((p, i) => `<a href="#${esc(p.id)}"${p.id === id ? ' aria-current="true"' : ""} aria-label="${esc(nomP(p))}" style="left:${((pts[i][0] + 117.5) * k).toFixed(1)}px;top:${((pts[i][1] - haut + 117.5) * k).toFixed(1)}px">${i + 1}<img src="${esc(imgP(p))}" alt=""><span class="nom">${esc(nomP(p))}</span></a>`).join("") + "</nav>";
+      P.map((p, i) => `<a href="#${esc(p.id)}"${p.id === id ? ' aria-current="true"' : ""} aria-label="${esc(nomP(p))}" style="left:${((pts[i][0] + 117.5) * k).toFixed(1)}px;top:${((pts[i][1] - haut + 117.5) * k).toFixed(1)}px">${i + 1}<span class="nom">${esc(nomP(p))}</span></a>`).join("") + "</nav>";
   }
   function ficheHTML(p) {
     const acc = parts(p), accF = parts(p, true), [W, H] = dims(p), i = P.indexOf(p);
